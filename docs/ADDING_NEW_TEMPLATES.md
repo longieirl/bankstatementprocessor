@@ -543,7 +543,7 @@ Before submitting template:
 
 ## Need Help?
 
-1. **Read full documentation**: `docs/TEMPLATE_EXTENSIBILITY_PLAN.md`
+1. **Read full documentation**: [TEMPLATES.md](TEMPLATES.md)
 2. **Check existing templates**: Browse `templates/*.json` for examples
 3. **Test with samples**: Use `test_template` command
 4. **Report issues**: Create GitHub issue with sample PDF (redacted)

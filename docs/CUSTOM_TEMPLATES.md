@@ -506,6 +506,6 @@ For help with custom templates:
 
 ## Related Documentation
 
-- [Template Detection System](templates/README.md)
+- [Template Detection System](../templates/README.md)
 - [Architecture Overview](ARCHITECTURE.md)
 - [Configuration Guide](CONFIGURATION.md)

@@ -180,7 +180,7 @@ Enable encryption with:
 ENCRYPT_OUTPUT=true
 ```
 
-This encrypts all output files with AES-256-GCM. See [ENCRYPTION.md](ENCRYPTION.md) for details.
+This encrypts all output files with AES-256-GCM.
 
 ### Limitations
 - **Physical Security**: You are responsible for securing your device
@@ -344,5 +344,3 @@ This application is open-source software. See [LICENSE](../LICENSE) for terms of
 
 For detailed implementation guidance, see:
 - [GDPR_COMPLIANCE.md](GDPR_COMPLIANCE.md) - Full compliance assessment
-- [GDPR_QUICK_REFERENCE.md](GDPR_QUICK_REFERENCE.md) - Quick reference guide
-- [ENCRYPTION.md](ENCRYPTION.md) - Encryption setup and usage

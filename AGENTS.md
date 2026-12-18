@@ -40,7 +40,7 @@ This is the open-source repo. Credit-card and bank-statement processing both run
 - **Local Docker image name:** `bankstatementsprocessor` (built from `Dockerfile`)
 - **Published image:** `ghcr.io/longieirl/bankstatements:latest` — built and pushed to GHCR by `release.yml` on `v*.*.*` tags.
 
-Current version: **0.1.9**
+Current version: **0.1.10**
 
 ---
 
