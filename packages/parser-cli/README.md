@@ -13,18 +13,21 @@ Built on [`bankstatements-core`](https://pypi.org/project/bankstatements-core/).
 
 ## Installation
 
+`bankstatements-cli` is not published to PyPI. Install it from a clone of this repo (`bankstatements-core` is pulled from PyPI):
+
 ```bash
-pip install bankstatements-cli
+git clone https://github.com/longieirl/bankstatementprocessor.git
+pip install ./bankstatementprocessor/packages/parser-cli
 ```
 
 ## Quick Start
 
 ```bash
-# Place PDF statements in an input directory
-bankstatements --input ./input --output ./output
+# Place PDF statements in ./input, then run from the folder that contains it
+bankstatements
 
-# Choose output formats
-bankstatements --input ./input --output ./output --output-formats csv,json,excel
+# Choose output formats (results go to ./output)
+OUTPUT_FORMATS=csv,json,excel bankstatements
 ```
 
 ## Features
