@@ -10,12 +10,7 @@ This document serves as the central navigation hub for all template-related docu
 
 | Topic | File | Description |
 |-------|------|-------------|
-| **Architecture** | [TEMPLATE_DETECTION_ARCHITECTURE.md](TEMPLATE_DETECTION_ARCHITECTURE.md) | System design and components (229 lines) |
 | **User Guide** | [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md) | Creating custom templates |
-| **Workflow** | [TEMPLATE_GENERATION_WORKFLOW.md](TEMPLATE_GENERATION_WORKFLOW.md) | Step-by-step template creation (372 lines) |
-| **Cheatsheet** | [TEMPLATE_GENERATION_CHEATSHEET.md](TEMPLATE_GENERATION_CHEATSHEET.md) | Quick reference guide (196 lines) |
-| **Validation Plan** | [TEMPLATE_GENERATION_VALIDATION_PLAN.md](TEMPLATE_GENERATION_VALIDATION_PLAN.md) | Testing and validation (312 lines) |
-| **Extensibility** | [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) | Future enhancements (1445 lines) |
 
 ---
 
@@ -25,8 +20,6 @@ This document serves as the central navigation hub for all template-related docu
 
 **Start here:**
 1. [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md) - User-friendly guide
-2. [TEMPLATE_GENERATION_CHEATSHEET.md](TEMPLATE_GENERATION_CHEATSHEET.md) - Quick reference
-3. [TEMPLATE_GENERATION_WORKFLOW.md](TEMPLATE_GENERATION_WORKFLOW.md) - Detailed walkthrough
 
 **Example template:**
 ```json
@@ -49,15 +42,13 @@ This document serves as the central navigation hub for all template-related docu
 ### I'm a Developer: Understanding the System
 
 **Start here:**
-1. [TEMPLATE_DETECTION_ARCHITECTURE.md](TEMPLATE_DETECTION_ARCHITECTURE.md) - System architecture
-2. [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) - Future development
-3. Source code: `src/templates/` directory
+1. [architecture.md](architecture.md) - Module structure and data flow
+2. Source code: `packages/parser-core/src/bankstatements_core/templates/`
 
 ### I'm Contributing: Adding New Features
 
 **Start here:**
-1. [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) - Extension points
-2. [TEMPLATE_GENERATION_VALIDATION_PLAN.md](TEMPLATE_GENERATION_VALIDATION_PLAN.md) - Testing strategy
+1. [ADDING_NEW_TEMPLATES.md](ADDING_NEW_TEMPLATES.md) - Template JSON structure reference
 
 ---
 
@@ -148,7 +139,6 @@ cp your_template.json custom_templates/
 python -m src.app --input your_statement.pdf
 ```
 
-See [TEMPLATE_GENERATION_WORKFLOW.md](TEMPLATE_GENERATION_WORKFLOW.md) for detailed walkthrough.
 
 ---
 
@@ -180,7 +170,6 @@ See [TEMPLATE_GENERATION_WORKFLOW.md](TEMPLATE_GENERATION_WORKFLOW.md) for detai
 | `date_formats` | array | Expected date formats |
 | `currency` | string | Currency code (e.g., "EUR") |
 
-See [TEMPLATE_GENERATION_CHEATSHEET.md](TEMPLATE_GENERATION_CHEATSHEET.md) for complete reference.
 
 ---
 
@@ -238,7 +227,6 @@ else:
     selected = default_template
 ```
 
-See [TEMPLATE_DETECTION_ARCHITECTURE.md](TEMPLATE_DETECTION_ARCHITECTURE.md) for detailed algorithm description.
 
 ---
 
@@ -274,7 +262,6 @@ python -m src.app \
 - [ ] Detects correct PDFs (true positives)
 - [ ] Rejects incorrect PDFs (true negatives)
 
-See [TEMPLATE_GENERATION_VALIDATION_PLAN.md](TEMPLATE_GENERATION_VALIDATION_PLAN.md) for comprehensive testing.
 
 ---
 
@@ -287,7 +274,6 @@ See [TEMPLATE_GENERATION_VALIDATION_PLAN.md](TEMPLATE_GENERATION_VALIDATION_PLAN
 | Extraction errors | Wrong column boundaries | Adjust table_boundaries or column_headers |
 | Date parsing fails | Unexpected format | Add date format to date_formats array |
 
-See [TEMPLATE_GENERATION_WORKFLOW.md](TEMPLATE_GENERATION_WORKFLOW.md) for troubleshooting guide.
 
 ---
 
@@ -305,7 +291,6 @@ Templates can specify document types:
 }
 ```
 
-See [MULTI_DOCUMENT_TYPE_SUPPORT.md](MULTI_DOCUMENT_TYPE_SUPPORT.md) for details.
 
 ### Custom Detectors
 
@@ -320,7 +305,6 @@ class CustomDetector(TemplateDetector):
         pass
 ```
 
-See [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) for extension points.
 
 ---
 
@@ -406,7 +390,6 @@ selected = aggregate_scores(results)
 | **Validators** | Template validation | Add to `TemplateModel.validate()` |
 | **Loaders** | Load from other sources | Implement `TemplateLoader` |
 
-See [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) for detailed extension guide.
 
 ---
 
@@ -450,7 +433,6 @@ See [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) for detaile
 - 📋 User feedback loop
 - 📋 Template marketplace
 
-See [TEMPLATE_EXTENSIBILITY_PLAN.md](TEMPLATE_EXTENSIBILITY_PLAN.md) for detailed roadmap.
 
 ---
 

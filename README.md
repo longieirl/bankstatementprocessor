@@ -13,27 +13,36 @@
 
 ## Packages
 
-| Package | PyPI | Description |
+| Package | Published | Description |
 |---|---|---|
-| `packages/parser-core/` | `bankstatements-core` | Shared parsing library — PDF extraction, services, templates |
-| `packages/parser-cli/` | `bankstatements-cli` | CLI — thin wrapper around `bankstatements-core` |
+| `packages/parser-core/` | PyPI: `bankstatements-core` | Shared parsing library — PDF extraction, services, templates |
+| `packages/parser-cli/` | Install from this repo | CLI (`bankstatements` command) — thin wrapper around `bankstatements-core` |
 
 ---
 
 ## Quick Start
 
-```bash
-pip install bankstatements-cli
-
-# Place PDF statements in an input directory
-bankstatements --input ./input --output ./output
-```
-
-**Output formats:**
+Turn a folder of PDF statements into CSV, JSON, and Excel in three steps. No clone and no Python setup needed, only [Docker](https://docs.docker.com/get-docker/).
 
 ```bash
-bankstatements --input ./input --output ./output --output-formats csv,json,excel
+# 1. Put your PDF statements in a folder (bank and credit card statements both work)
+mkdir -p input output && cp ~/Downloads/*.pdf input/
+
+# 2. Run the processor (fully offline)
+docker run --rm --network none \
+  -v "$PWD/input:/app/input:ro" \
+  -v "$PWD/output:/app/output" \
+  -e EXIT_AFTER_PROCESSING=true \
+  -e OUTPUT_FORMATS=csv,json,excel \
+  ghcr.io/longieirl/bankstatements:latest
+
+# 3. Collect the results
+ls output/
 ```
+
+Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`). Your PDFs never leave your machine.
+
+**Prefer Python over Docker?** See [docs/QUICK_START.md](docs/QUICK_START.md) for the pip route, building from source, and troubleshooting. All settings are environment variables, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ---
 
@@ -69,19 +78,18 @@ Custom templates can be added — see [docs/CUSTOM_TEMPLATES.md](docs/CUSTOM_TEM
 ```
 bankstatementprocessor/
 ├── packages/
-│   ├── parser-core/          bankstatements-core (PyPI library)
-│   │   ├── src/bankstatements_core/
-│   │   └── tests/
-│   └── parser-cli/          bankstatements-cli (CLI)
-│       ├── src/bankstatements_cli/
-│       └── tests/
-├── templates/                shared bank template JSON files
-├── docs/                     documentation
-└── .github/workflows/
-    ├── ci.yml                lint + test both packages
-    ├── boundary-check.yml    enforce parser-cli only imports bankstatements-core
-    └── release-core.yml      publish bankstatements-core to PyPI on core-v* tags
+│   ├── parser-core/          bankstatements-core (library: extraction, services, templates)
+│   └── parser-cli/           bankstatements-cli (the `bankstatements` command)
+├── templates/                built-in bank template JSON files
+├── custom_templates/         your own bank templates (see docs/CUSTOM_TEMPLATES.md)
+├── docs/                     user and developer documentation
+├── Dockerfile                image build (published to ghcr.io/longieirl/bankstatements)
+├── docker-compose.yml        run from source: `docker-compose up --build`
+├── Makefile                  `make help` lists build, test, and Docker targets
+└── .env.example              every setting, with defaults
 ```
+
+Maintainer tooling (`scripts/`, `.github/`, `requirements/`, `stubs/`) and AI-agent files (`AGENTS.md`, `CLAUDE.md`, `skills/`) are not needed to run the tool.
 
 ---
 
@@ -100,11 +108,9 @@ docker-compose up --build
 
 Place PDFs in `./input/` before running. Results are written to `./output/`.
 
-### Run via Docker (no clone)
+### Published image
 
-The image is published to the GitHub Container Registry — pull and run it directly, no clone required. Both bank statements and credit-card statements are processed; no license is needed.
-
-**Registry:** [`ghcr.io/longieirl/bankstatements`](https://github.com/longieirl/bankstatementprocessor/pkgs/container/bankstatements)
+**Registry:** [`ghcr.io/longieirl/bankstatements`](https://github.com/longieirl/bankstatementprocessor/pkgs/container/bankstatements). The run command is in [Quick Start](#quick-start). Both bank and credit-card statements are processed; no license is needed.
 
 | Tag | Description |
 |---|---|
@@ -113,23 +119,7 @@ The image is published to the GitHub Container Registry — pull and run it dire
 | `0.1` | Latest patch of minor |
 | `0` | Latest minor of major |
 
-```bash
-docker pull ghcr.io/longieirl/bankstatements:latest
-```
-
-```bash
-docker run --rm \
-  --network none \
-  -v "/path/to/your/pdfs:/app/input:ro" \
-  -v "/path/to/your/output:/app/output" \
-  -e EXIT_AFTER_PROCESSING=true \
-  -e OUTPUT_FORMATS=csv,json,excel \
-  ghcr.io/longieirl/bankstatements:latest
-```
-
-Mount your PDF folder at `/app/input` (read-only) and an output folder at `/app/output`. `--network none` runs fully offline (drop it if you don't need isolation).
-
-Optional: set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years; omit it to include all years. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for all options.
+Mount PDFs at `/app/input` (read-only) and an output folder at `/app/output`. Drop `--network none` if you don't need offline isolation. Set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for all options.
 
 ---
 
@@ -148,16 +138,17 @@ pip install -e packages/parser-cli[test]
 **Common commands:**
 
 ```bash
-# Run tests (from packages/parser-core/)
+# Run parser-core tests (from repo root)
 pytest packages/parser-core/tests/ --cov=bankstatements_core --cov-fail-under=91
 
-# Run tests (from packages/parser-cli/)
+# Run parser-cli tests (from repo root)
 pytest packages/parser-cli/tests/
 
-# Format + lint
-black src tests
-isort src tests
-flake8 src tests
+# Format + lint (CI runs all four)
+black packages/parser-core/src packages/parser-core/tests
+isort packages/parser-core/src packages/parser-core/tests
+ruff check packages/parser-core/src packages/parser-core/tests
+mypy packages/parser-core/src
 ```
 
 **Coverage requirement:** 91% minimum on `bankstatements-core`.

@@ -380,7 +380,6 @@ def _validate_output_formats(self) -> None:
 OUTPUT_FORMATS=csv,pdf docker-compose up
 ```
 
-See `docs/DESIGN_PATTERNS.md` for more details on the Strategy pattern implementation.
 
 ## Best Practices
 
@@ -394,6 +393,4 @@ See `docs/DESIGN_PATTERNS.md` for more details on the Strategy pattern implement
 ## See Also
 
 - [README.md](../README.md) - Main documentation
-- [DESIGN_PATTERNS.md](./DESIGN_PATTERNS.md) - Design pattern details
-- [PATTERN_INTEGRATION_STATUS.md](./PATTERN_INTEGRATION_STATUS.md) - Integration status
 - [.env.example](../.env.example) - Configuration template

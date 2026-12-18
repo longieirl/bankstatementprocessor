@@ -1,165 +1,94 @@
-# Quick Start - Bank Statement Processor
+# Quick Start
 
-## Local Build Setup
+Turn PDF bank and credit-card statements into CSV, JSON, and Excel. Pick one route.
 
-Build and run from source using Docker:
+| Route | Needs | Best for |
+|---|---|---|
+| [Docker, no clone](#route-1-docker-no-clone) | Docker | Just processing statements |
+| [Python, from a clone](#route-2-python-from-a-clone) | Python 3.12+ | Running without Docker |
+| [Docker, from source](#route-3-docker-from-source) | Docker, git | Trying local code changes |
 
-```bash
-# 1. Build the image
-make docker-build
-
-# 2. Add your PDFs
-mkdir -p input output
-cp ~/Downloads/statement.pdf input/
-
-# 3. Process
-make docker-local
-
-# 4. Check results
-ls -la output/
-```
-
-**That's it!** All directories are created automatically. No manual setup required.
+All routes read PDFs from `input/` and write results to `output/`.
 
 ---
 
-## Docker Setup (Local Build)
-
-### One Command Processing
-
-Process all PDFs in one simple command:
+## Route 1: Docker, no clone
 
 ```bash
-make docker-local
+mkdir -p input output && cp ~/Downloads/*.pdf input/
+
+docker run --rm --network none \
+  -v "$PWD/input:/app/input:ro" \
+  -v "$PWD/output:/app/output" \
+  -e EXIT_AFTER_PROCESSING=true \
+  -e OUTPUT_FORMATS=csv,json,excel \
+  ghcr.io/longieirl/bankstatements:latest
+
+ls output/
 ```
 
-That's it! The container will:
-1. Build the Docker image from source
-2. Process all PDFs in `./input/`
-3. Save CSV output to `./output/`
-4. Exit when complete
+`--network none` keeps processing fully offline.
 
-## Setup
+## Route 2: Python from a clone
 
-1. **Add your PDF bank statements to the input folder:**
-   ```bash
-   cp ~/Downloads/*.pdf ./input/
-   ```
-
-2. **Run the processor:**
-   ```bash
-   make docker-local
-   ```
-
-3. **Get your results:**
-   ```bash
-   ls ./output/
-   # Files created:
-   # - bank_statements_<IBAN-last-4-digits>.csv
-   # - duplicates_<IBAN-last-4-digits>.json
-   # - ibans.json
-   ```
-
-## Example Output
-
-```
-PDFs processed: 11
-Pages read: 62
-Unique transactions: 1357
-Duplicate transactions: 0
-```
-
-Output CSV file: `./output/bank_statements_9015.csv`
-
-## Features
-
-✅ Extract transactions from PDF bank statements
-✅ Automatic IBAN detection
-✅ CSV output format
-✅ Duplicate detection
-✅ Chronological sorting
-✅ Column totals calculation
-✅ No configuration required
-
-## Interactive Mode
-
-If you need to process multiple batches, use interactive mode:
+`bankstatements-cli` is not published to PyPI. Install it from this repo. The `bankstatements-core` dependency is pulled from PyPI.
 
 ```bash
-# Start container (stays running)
-EXIT_AFTER_PROCESSING=false make docker-local
+git clone https://github.com/longieirl/bankstatementprocessor.git
+cd bankstatementprocessor
 
-# Add more PDFs
-cp new_statements.pdf ./input/
+python -m venv .venv && source .venv/bin/activate
+pip install ./packages/parser-cli
 
-# Stop when done
-docker-compose down
+mkdir -p input && cp ~/Downloads/*.pdf input/
+OUTPUT_FORMATS=csv,json,excel bankstatements
 ```
+
+The command reads `./input` and writes `./output` and `./logs` relative to the current directory. There are no `--input`/`--output` flags; configure it with environment variables or a `.env` file (see [Configuration](#configuration)).
+
+Check the install with `bankstatements --version`.
+
+## Route 3: Docker, from source
+
+```bash
+git clone https://github.com/longieirl/bankstatementprocessor.git
+cd bankstatementprocessor
+
+mkdir -p input && cp ~/Downloads/*.pdf input/
+docker-compose up --build
+```
+
+`make docker-local` does the same but first copies `.env.local` to `.env`, so create `.env.local` (start from `.env.example`) before using it.
+
+---
+
+## Output
+
+Files appear in `output/`:
+
+- `bank_statements_<IBAN-last-4>.csv` (plus `.json` / `.xlsx` if requested)
+- `duplicates_<IBAN-last-4>.json`
+- `ibans.json` (bank statements) and `cc.json` (credit cards)
+- `excluded_files.json`: PDFs where no IBAN or card number was found on page 1
+
+## Configuration
+
+Everything is an environment variable. Common ones:
+
+```bash
+OUTPUT_FORMATS=csv,json,excel   # default csv,json
+PROJECT_ROOT=/data/bank-app     # input/, output/, logs/ live under here
+EXIT_AFTER_PROCESSING=false     # Docker: keep running and wait for more PDFs
+```
+
+Full list: [CONFIGURATION.md](CONFIGURATION.md) and [REFERENCE.md](REFERENCE.md). Bank layouts: [TEMPLATES.md](TEMPLATES.md) and [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md).
 
 ## Troubleshooting
 
-**Issue: No PDFs found**
-```bash
-# Check input folder
-ls -la ./input/
+**No PDFs found.** Check `ls -la input/` and that files end in `.pdf`.
 
-# Make sure PDFs are there
-cp your_statements.pdf ./input/
-```
+**Permission errors (Docker).** `chmod -R 755 input output`.
 
-**Issue: Permission errors**
-```bash
-# Fix permissions
-chmod -R 755 ./input ./output
-```
+**PDF listed in `excluded_files.json`.** No IBAN or card number on page 1, or no matching template. See [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md).
 
-**Issue: Want to reprocess**
-```bash
-# Clean output
-rm -rf ./output/*
-
-# Run again
-make docker-local
-```
-
-## Next Steps
-
-- See [DOCKER_COMMANDS.md](DOCKER_COMMANDS.md) for detailed Docker usage
-- See [DOCKER_TROUBLESHOOTING.md](DOCKER_TROUBLESHOOTING.md) for troubleshooting
-
----
-
-## Environment Variables
-
-```bash
-# Set project root (all directories under one location)
-PROJECT_ROOT=/data/bank-app make docker-local
-
-# Output formats
-OUTPUT_FORMATS=csv,json,excel make docker-local
-```
-
----
-
-## Directory Management
-
-### Automatic Creation
-All directories are created automatically:
-- ✅ `input/` - Created when processing starts
-- ✅ `output/` - Created before writing results
-- ✅ `logs/` - Created for GDPR audit trail
-
-### PROJECT_ROOT Configuration
-Set a single base directory for all paths:
-
-```bash
-# In .env file
-PROJECT_ROOT=/data/bank-statements
-```
-
-This resolves all relative paths to:
-- `/data/bank-statements/input/`
-- `/data/bank-statements/output/`
-- `/data/bank-statements/logs/`
-
-**Note:** Absolute paths in `INPUT_DIR`, `OUTPUT_DIR`, `LOGS_DIR` ignore `PROJECT_ROOT`.
+**Reprocess from scratch.** `rm -rf output/*` and run again.

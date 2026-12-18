@@ -1,4 +1,0 @@
-[run]
-omit =
-    src/patterns/*
-    */tests/*

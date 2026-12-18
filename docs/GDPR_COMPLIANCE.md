@@ -238,7 +238,6 @@ Create `PRIVACY_NOTICE.md` with:
    - Optional AES-256-GCM encryption
    - Enabled via `ENCRYPT_OUTPUT=true`
    - Automatic key generation and management
-   - Documented in [ENCRYPTION.md](ENCRYPTION.md)
 
 ### 📋 Compliance Checklist
 
