@@ -47,7 +47,7 @@ This guide explains how to add your own custom bank statement templates without 
 
 4. Run the processor:
    ```bash
-   python -m src.app
+   bankstatements
    ```
 
 Your custom template will be loaded and used for detection alongside the built-in templates.
@@ -335,7 +335,7 @@ python -c "from src.templates import TemplateRegistry; r = TemplateRegistry.from
 
 ```bash
 export CUSTOM_TEMPLATES_DIR=./custom_templates
-python -m src.app
+bankstatements
 ```
 
 Check the logs for:
