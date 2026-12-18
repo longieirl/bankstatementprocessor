@@ -21,8 +21,8 @@ pip show bankstatements-cli
 
 If not installed, ask:
 > "bankstatements-cli is not installed. How would you like to install it?
-> a) `pip install bankstatements-cli` — latest release from PyPI
-> b) `pip install -e packages/parser-cli` — local dev install from this repo"
+> a) `pip install ./packages/parser-cli` — install from this repo (not published to PyPI)
+> b) `pip install -e packages/parser-cli` — editable dev install from this repo"
 
 Wait for choice, then run the selected command. Verify after:
 
@@ -138,7 +138,7 @@ pip install -e packages/parser-cli
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `command not found: bankstatements` | Not installed or wrong venv | `pip install bankstatements-cli` or activate correct venv |
+| `command not found: bankstatements` | Not installed or wrong venv | `pip install ./packages/parser-cli` or activate correct venv |
 | 0 PDFs extracted | No bank template matched | Re-run with `LOG_LEVEL=DEBUG` to see template detection |
 | 0 PDFs extracted | Credit card PDFs | Credit card statements require a matching template — check template detection with `LOG_LEVEL=DEBUG` |
 | `Invalid output format 'xlsx'` | Wrong format name | Use `excel` not `xlsx` in `OUTPUT_FORMATS` |
