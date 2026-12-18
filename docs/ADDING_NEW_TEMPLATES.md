@@ -78,7 +78,7 @@ python -m src.commands.test_template \
     --verbose
 
 # Process actual PDF
-python -m src.app --input-dir input --output-dir output
+bankstatements
 ```
 
 ---
@@ -390,7 +390,7 @@ python -m src.commands.test_template \
 # Process actual PDF
 mkdir -p input output
 cp sample.pdf input/
-python -m src.app --input-dir input --output-dir output
+bankstatements
 # Check output/transactions.csv
 ```
 

@@ -60,7 +60,7 @@ docker run \
 export OUTPUT_FORMATS=csv,excel
 
 # Run the application
-python -m src.app
+bankstatements
 ```
 
 ## Configuration Options
