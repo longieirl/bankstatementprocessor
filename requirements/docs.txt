@@ -6,9 +6,9 @@
 
 # Documentation
 sphinx==9.2.0
-sphinx-rtd-theme==3.1.0
-sphinx-autodoc-typehints==3.17.7
-myst-parser==5.2.0  # Markdown support
+sphinx-rtd-theme==3.1.1
+sphinx-autodoc-typehints==3.17.13
+myst-parser==5.2.1  # Markdown support
 
 # API documentation
 sphinx-openapi==1.0.10

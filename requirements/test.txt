@@ -9,11 +9,11 @@ pytest==9.2.0
 pytest-cov==7.1.0
 pytest-mock==3.17.0
 pytest-asyncio==1.5.0
-pytest-xdist==3.8.0  # Parallel testing
+pytest-xdist==3.9.0  # Parallel testing
 
 # Test data factories
 factory-boy==3.3.3
-faker==40.69.0
+faker==40.83.0
 
 # HTTP testing
 responses==0.26.3
