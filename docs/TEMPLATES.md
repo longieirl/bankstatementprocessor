@@ -101,8 +101,8 @@ This document serves as the central navigation hub for all template-related docu
 ### Step 1: Analyze Your PDF
 
 ```bash
-# Extract text to understand structure
-python -m src.app --input your_statement.pdf --debug
+# Put the PDF in ./input and run with debug logging to see template detection
+LOG_LEVEL=DEBUG bankstatements
 ```
 
 ### Step 2: Create Template JSON
@@ -135,8 +135,8 @@ python -m src.app --input your_statement.pdf --debug
 mkdir -p custom_templates
 cp your_template.json custom_templates/
 
-# Test with your PDF
-python -m src.app --input your_statement.pdf
+# Test with your PDF (place it in ./input first)
+bankstatements
 ```
 
 
@@ -245,11 +245,10 @@ pytest tests/templates/test_template_detector.py -k your_template
 ### Integration Testing
 
 ```bash
-# Process with your template
-python -m src.app \
-  --input test_statements/ \
-  --output test_output/ \
-  --template your_template.json
+# Process with your template (detected automatically from custom_templates/)
+CUSTOM_TEMPLATES_DIR=./custom_templates \
+INPUT_DIR=test_statements OUTPUT_DIR=test_output \
+bankstatements
 ```
 
 ### Validation Checklist
