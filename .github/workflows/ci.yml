@@ -211,7 +211,9 @@ jobs:
     - name: pip-audit — dependency vulnerability scan
       # Audit the environment CI installed (parser-core + parser-cli and their resolved deps),
       # not requirements/base.txt. --skip-editable skips the local packages themselves.
-      run: pip-audit --skip-editable --progress-spinner off -f json -o pip-audit-report.json
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow ImageMath INT32_MIN / -1 overflow.
+      #   No fixed release yet; the codebase never calls PIL.ImageMath. Remove once Pillow ships a fix.
+      run: pip-audit --skip-editable --progress-spinner off --ignore-vuln CVE-2026-137940 -f json -o pip-audit-report.json
 
     - name: Complexity gate (Xenon)
       run: |
