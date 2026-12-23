@@ -296,12 +296,23 @@ Templates can specify document types:
 Extend detection by creating custom detectors:
 
 ```python
-from src.templates.detectors.base import TemplateDetector
+from pathlib import Path
 
-class CustomDetector(TemplateDetector):
-    def detect(self, pdf_path: Path, page) -> list[DetectionResult]:
+from pdfplumber.page import Page
+
+from bankstatements_core.templates.detectors.base import BaseDetector, DetectionResult
+from bankstatements_core.templates.template_model import BankTemplate
+
+class CustomDetector(BaseDetector):
+    @property
+    def name(self) -> str:
+        return "Custom"
+
+    def detect(
+        self, pdf_path: Path, first_page: Page, templates: list[BankTemplate]
+    ) -> list[DetectionResult]:
         # Your detection logic
-        pass
+        return []
 ```
 
 

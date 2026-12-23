@@ -142,10 +142,10 @@ Extraction defines where to find transaction data on the PDF pages.
 Use the included coordinate finder tool:
 
 ```bash
-python -m src.tools.coordinate_finder input/your_statement.pdf
+python scripts/visualize-pdf-coordinates.py input/your_statement.pdf
 ```
 
-This will display the PDF with coordinates overlaid, helping you determine:
+This writes an image of page 1 (default `{pdf_name}_coordinates.png`, use `--page N` for other pages) with coordinates overlaid, helping you determine:
 - Table boundaries (`table_top_y`, `table_bottom_y`)
 - Column boundaries (`columns` x-coordinates)
 
@@ -328,7 +328,7 @@ jq . custom_templates/mybank.json
 
 ```bash
 export CUSTOM_TEMPLATES_DIR=./custom_templates
-python -c "from src.templates import TemplateRegistry; r = TemplateRegistry.from_default_config(); print(r.list_all())"
+python -c "from bankstatements_core.templates import TemplateRegistry; r = TemplateRegistry.from_default_config(); print(r.list_all())"
 ```
 
 ### Step 3: Test Detection
@@ -358,7 +358,7 @@ If extraction is incorrect:
 
 1. Use the coordinate finder:
    ```bash
-   python -m src.tools.coordinate_finder input/statement.pdf
+   python scripts/visualize-pdf-coordinates.py input/statement.pdf
    ```
 
 2. Adjust coordinates in your template

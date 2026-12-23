@@ -95,7 +95,7 @@ def analyze_pdf_structure(pdf_path: Path) -> None:
             print("  → Try manual template creation")
             print("\n  Next steps:")
             print("  1. Run with DEBUG logging:")
-            print("     python -m src.commands.analyze_pdf input/statement.pdf \\")
+            print("     python -m bankstatements_core.commands.analyze_pdf input/statement.pdf \\")
             print("         --output output/template.json --log-level DEBUG")
             print("  2. Check if text is aligned in columns")
             print("  3. Consider manual template configuration")

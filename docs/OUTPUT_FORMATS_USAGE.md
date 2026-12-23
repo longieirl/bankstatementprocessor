@@ -238,8 +238,8 @@ services:
 
 ```python
 from pathlib import Path
-from src.app import AppConfig
-from src.patterns.factories import ProcessorFactory
+from bankstatements_core.config.app_config import AppConfig
+from bankstatements_core.patterns.factories import ProcessorFactory
 
 # Configure output formats
 config = AppConfig(
@@ -263,9 +263,9 @@ print(f"  Excel: {summary['excel_path']}")
 
 ```python
 from pathlib import Path
-from src.patterns.strategies import CSVOutputStrategy, ExcelOutputStrategy
-from src.patterns.factories import ProcessorFactory
-from src.app import AppConfig
+from bankstatements_core.patterns.strategies import CSVOutputStrategy, ExcelOutputStrategy
+from bankstatements_core.patterns.factories import ProcessorFactory
+from bankstatements_core.config.app_config import AppConfig
 
 # Create custom strategy instances
 strategies = {

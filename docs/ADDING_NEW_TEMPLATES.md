@@ -71,11 +71,10 @@ Update column boundaries in template:
 ### Step 4: Test Template
 
 ```bash
-# Test detection and extraction
-python -m src.commands.test_template \
-    --template yourbank \
-    --pdf samples/yourbank_sample.pdf \
-    --verbose
+# Validate extraction with your template (page 1)
+python -m bankstatements_core.commands.analyze_pdf samples/yourbank_sample.pdf \
+    --template custom_templates/yourbank.json \
+    --log-level DEBUG
 
 # Process actual PDF
 bankstatements
@@ -356,7 +355,7 @@ except ValueError as e:
 ```bash
 # Template loads without errors
 python -c "
-from src.templates.template_registry import TemplateRegistry
+from bankstatements_core.templates.template_registry import TemplateRegistry
 registry = TemplateRegistry.from_default_config()
 template = registry.get_template('yourbank')
 print(f'✅ Template loaded: {template.name}')
@@ -366,22 +365,18 @@ print(f'✅ Template loaded: {template.name}')
 ### Step 2: Detection Test
 
 ```bash
-# Verify correct template detected
-python -m src.commands.test_template \
-    --template yourbank \
-    --pdf sample.pdf
-# Expected: ✅ PASS: Template correctly detected
+# Verify correct template detected (put sample.pdf in input/ first)
+CUSTOM_TEMPLATES_DIR=./custom_templates bankstatements
+# Expected log line: Selected template: Your Bank (aggregate confidence=...) for sample.pdf
 ```
 
 ### Step 3: Extraction Test
 
 ```bash
-# Check extracted transactions
-python -m src.commands.test_template \
-    --template yourbank \
-    --pdf sample.pdf \
-    --verbose
-# Expected: ✅ PASS: Extracted N transactions
+# Check extracted rows on page 1
+python -m bankstatements_core.commands.analyze_pdf sample.pdf \
+    --template custom_templates/yourbank.json
+# Expected log line: ✓ Validation: Extracted N rows from page 1
 ```
 
 ### Step 4: Full Processing Test

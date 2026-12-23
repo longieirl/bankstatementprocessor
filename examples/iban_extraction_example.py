@@ -5,7 +5,7 @@ IBAN Extraction Example
 This script demonstrates how to extract IBANs from text and PDF files.
 """
 
-from src.extraction.iban_extractor import IBANExtractor
+from bankstatements_core.extraction.iban_extractor import IBANExtractor
 
 
 def example_basic_extraction():

@@ -19,20 +19,20 @@ A containerized Python application that **extracts transaction data from bank st
 - **Container**: Python 3.11-slim + pdfplumber, pandas, tesseract
 - **Mounts**: `./input/` ↔ `/app/input/`, `./output/` ↔ `/app/output/`
 - **Memory**: 8GB limit + 2GB shared memory (for processing large PDFs)
-- **Entrypoint**: Runs `python -m src.app`, keeps container alive for debugging
+- **Entrypoint**: Runs `python -m bankstatements_cli.app`, keeps container alive for debugging
 
 ## Critical Workflows
 
 ### Processing New PDFs
 ```bash
 # Development (local execution)
-python -m src.app
+bankstatements
 
 # Production (Docker)
 docker-compose up --build
 
 # Custom column configuration
-TABLE_COLUMNS='{"Date": [20, 80], "Details": [80, 250]}' python -m src.app
+TABLE_COLUMNS='{"Date": [20, 80], "Details": [80, 250]}' bankstatements
 ```
 
 ### Coordinate-Based Extraction

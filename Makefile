@@ -295,7 +295,7 @@ ci-test:	## Simulate CI test job locally
 ci-docker:	## Simulate CI Docker job locally
 	@echo "🤖 Simulating CI Docker job..."
 	docker build -t bankstatementsprocessor:test .
-	docker run --rm bankstatementsprocessor:test python3 -c "import sys; print('Python:', sys.version); import src.app; print('App module loaded successfully')"
+	docker run --rm bankstatementsprocessor:test python3 -c "import sys; print('Python:', sys.version); import bankstatements_cli.app; print('App module loaded successfully')"
 	@echo "✅ CI Docker simulation completed"
 
 ci-all:	## Run all CI jobs locally
@@ -358,7 +358,7 @@ cleanup-old-data:	## Clean up files older than retention period
 show-retention-status:	## Show data retention status
 	@echo "📊 Data Retention Status"
 	@echo "======================="
-	@python3 -c "from src.services.data_retention import DataRetentionService; from src.app import AppConfig; config = AppConfig.from_env(); service = DataRetentionService(config.data_retention_days, config.output_dir); files = service.find_expired_files(); print(f'Retention period: {config.data_retention_days} days'); print(f'Expired files: {len(files)}')"
+	@python3 -c "from bankstatements_core.services.data_retention import DataRetentionService; from bankstatements_core.config.app_config import AppConfig; config = AppConfig.from_env(); service = DataRetentionService(config.data_retention_days, config.output_dir); files = service.find_expired_files(); print(f'Retention period: {config.data_retention_days} days'); print(f'Expired files: {len(files)}')"
 
 # Docker build modes
 .PHONY: docker-local docker-remote docker-build docker-pull docker-integration

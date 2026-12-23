@@ -2,4 +2,4 @@
 # Docker wrapper for PDF analysis utility
 set -e
 
-python -m src.commands.analyze_pdf "$@"
+python -m bankstatements_core.commands.analyze_pdf "$@"
