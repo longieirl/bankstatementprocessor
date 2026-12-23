@@ -266,9 +266,13 @@ class TestExcludedFilesLogging:
                 # Should complete without crashing
                 assert "pdf_count" in result
 
-                # No excluded_files.json should be created (exception case)
+                # The failed PDF is recorded in excluded_files.json (BUG-7)
                 excluded_path = output_dir / "excluded_files.json"
-                assert not excluded_path.exists()
+                assert excluded_path.exists()
+                with open(excluded_path) as f:
+                    data = json.load(f)
+                assert [e["filename"] for e in data["excluded_files"]] == ["test.pdf"]
+                assert "Processing error" in data["excluded_files"][0]["reason"]
 
     @patch("bankstatements_core.adapters.pdfplumber_adapter.pdfplumber.open")
     def test_credit_card_detection_integration(self, mock_pdfplumber):

@@ -348,3 +348,35 @@ class TestBankStatementProcessingFacade:
                 facade.process_all()
 
             mock_drs.assert_called_once_with(30, output_dir)
+
+
+class TestExitCodeForFailedPDFs:
+    """Exit code is non-zero only when every PDF failed (none extracted)."""
+
+    @staticmethod
+    def _exit_code_for(summary: dict) -> int:
+        facade = BankStatementProcessingFacade(MagicMock(spec=AppConfig))
+        with (
+            patch.object(facade, "process_all", return_value=summary),
+            patch("bankstatements_core.utils.log_summary"),
+        ):
+            return facade.process_with_error_handling()
+
+    def test_all_pdfs_failed_returns_nonzero(self):
+        summary = {"pdf_count": 2, "pdfs_extracted": 0, "pdfs_failed": 2}
+        assert self._exit_code_for(summary) == 5
+
+    def test_some_pdfs_succeeded_returns_zero(self):
+        summary = {"pdf_count": 2, "pdfs_extracted": 1, "pdfs_failed": 1}
+        assert self._exit_code_for(summary) == 0
+
+    def test_no_failures_returns_zero(self):
+        summary = {"pdf_count": 2, "pdfs_extracted": 2, "pdfs_failed": 0}
+        assert self._exit_code_for(summary) == 0
+
+    def test_no_pdfs_at_all_returns_zero(self):
+        summary = {"pdf_count": 0, "pdfs_extracted": 0, "pdfs_failed": 0}
+        assert self._exit_code_for(summary) == 0
+
+    def test_summary_without_failed_key_returns_zero(self):
+        assert self._exit_code_for({"pdf_count": 1}) == 0

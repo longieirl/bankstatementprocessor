@@ -1172,6 +1172,33 @@ class TestRecurringChargesEnrichment:
         assert result["insights"]["recurring_charges"] == []
 
 
+class TestYearlessDatesWithStatementYear:
+    """Yearless CC dates must be resolved with the statement_year hint."""
+
+    def _cc_txns(self) -> list[dict]:
+        txns = [
+            _tx("3 Feb", "SPOTIFY", "9.99"),
+            _tx("3 Mar", "SPOTIFY", "9.99"),
+            _tx("3 Apr", "SPOTIFY", "9.99"),
+        ]
+        for t in txns:
+            t["statement_year"] = "2026"
+        return txns
+
+    def test_recurring_detected_with_statement_year(self):
+        result = ExpenseAnalysisService().analyze(self._cc_txns())
+        recurring = result["insights"]["recurring_charges"]
+        assert len(recurring) == 1
+        assert recurring[0]["frequency"] == "monthly"
+        assert recurring[0]["next_expected"] == "03 May 2026"
+
+    def test_legacy_mode_recurring_detected_with_statement_year(self):
+        svc = ExpenseAnalysisService(recurring_intelligence=False)
+        recurring = svc.analyze(self._cc_txns())["insights"]["recurring_charges"]
+        assert len(recurring) == 1
+        assert recurring[0]["frequency"] == "monthly"
+
+
 class TestRecurringIntelligenceToggle:
     """Tests for recurring_intelligence=False legacy mode."""
 
@@ -1240,3 +1267,27 @@ class TestRecurringIntelligenceToggle:
     def test_toggle_off_explicit(self):
         svc = ExpenseAnalysisService(recurring_intelligence=False)
         assert svc.recurring_intelligence is False
+
+
+class TestNonFiniteAmounts:
+    """NaN/Infinity amounts are ignored, not fatal (BUG-4)."""
+
+    def test_non_finite_amounts_do_not_break_analysis(self):
+        import json
+
+        rows = [
+            {
+                "Date": f"0{i} Jan 2024",
+                "Details": "Shop",
+                "Debit €": value,
+                "Credit €": "",
+                "Filename": "f.pdf",
+            }
+            for i, value in enumerate(["NaN", "Infinity", "5.00"], start=1)
+        ]
+
+        result = ExpenseAnalysisService().analyze(rows)
+
+        assert "error" not in result
+        assert result["insights"]["statistics"]
+        json.dumps(result, allow_nan=False)

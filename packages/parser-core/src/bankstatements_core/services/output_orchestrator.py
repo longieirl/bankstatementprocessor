@@ -190,6 +190,7 @@ class OutputOrchestrator:
         unique_count: int,
         duplicate_count: int,
         output_paths: dict[str, str],
+        pdfs_failed: int = 0,
     ) -> dict:
         """Build the final summary result dictionary.
 
@@ -200,10 +201,12 @@ class OutputOrchestrator:
             unique_count: Number of unique transactions
             duplicate_count: Number of duplicate transactions
             output_paths: Dictionary of output file paths
+            pdfs_failed: PDFs that could not be read (invalid or 0 pages)
         """
         summary_result: dict[str, Any] = {
             "pdf_count": pdf_count,
             "pdfs_extracted": pdfs_extracted,
+            "pdfs_failed": pdfs_failed,
             "pages_read": pages_read,
             "transactions": unique_count,
             "duplicates": duplicate_count,

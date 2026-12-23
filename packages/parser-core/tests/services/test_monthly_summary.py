@@ -227,3 +227,72 @@ class TestMonthlySummaryService:
         assert summary["monthly_data"][0]["Month"] == "2022-12"
         assert summary["monthly_data"][1]["Month"] == "2023-01"
         assert summary["monthly_data"][2]["Month"] == "2023-02"
+
+
+class TestMonthlySummaryYearlessDates:
+    """Yearless CC dates must be grouped using the statement_year hint."""
+
+    def test_yearless_date_grouped_with_statement_year(self):
+        service = MonthlySummaryService(["Debit €"], ["Credit €"])
+        transactions = [
+            {
+                "Date": "3 Feb",
+                "Details": "Shop",
+                "Debit €": "10.00",
+                "Credit €": "",
+                "statement_year": "2026",
+            }
+        ]
+
+        summary = service.generate(transactions)
+
+        assert [m["Month"] for m in summary["monthly_data"]] == ["2026-02"]
+
+    def test_yearless_date_without_statement_year_is_unknown(self):
+        service = MonthlySummaryService(["Debit €"], ["Credit €"])
+        transactions = [
+            {
+                "Date": "3 Feb",
+                "Details": "Shop",
+                "Debit €": "10.00",
+                "Credit €": "",
+            }
+        ]
+
+        summary = service.generate(transactions)
+
+        assert [m["Month"] for m in summary["monthly_data"]] == ["Unknown"]
+
+
+class TestMonthlySummaryNonFiniteAmounts:
+    """NaN/Infinity amounts must not crash or poison the JSON output."""
+
+    def _generate(self, debit):
+        service = MonthlySummaryService(["Debit €"], ["Credit €"])
+        transactions = [
+            {
+                "Date": "01 Jan 2024",
+                "Details": "Bad",
+                "Debit €": debit,
+                "Credit €": "",
+            },
+            {
+                "Date": "02 Jan 2024",
+                "Details": "Good",
+                "Debit €": "10.00",
+                "Credit €": "",
+            },
+        ]
+        return service.generate(transactions)
+
+    def test_nan_amount_ignored(self):
+        summary = self._generate("NaN")
+        assert summary["monthly_data"][0]["Debit"] == 10.0
+        assert summary["monthly_data"][0]["Total Debit Transactions"] == 1
+
+    def test_infinity_amount_ignored_and_json_valid(self):
+        import json
+
+        summary = self._generate("Infinity")
+        assert summary["monthly_data"][0]["Debit"] == 10.0
+        json.dumps(summary, allow_nan=False)

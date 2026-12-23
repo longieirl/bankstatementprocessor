@@ -36,5 +36,6 @@ def test_ibans_file_masks_ibans(tmp_path: Path):
         assert "iban" not in item
         # Masked IBAN must exist and contain asterisks
         assert "iban_masked" in item and "*" in item["iban_masked"]
-        # Digest should be a 64-character SHA256 hex string
-        assert "iban_digest" in item and len(item["iban_digest"]) == 64
+        # No unsalted digest of the IBAN may be persisted (SEC-4)
+        assert "iban_digest" not in item
+        assert set(item) == {"pdf_filename", "iban_masked"}

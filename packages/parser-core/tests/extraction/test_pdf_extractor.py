@@ -758,6 +758,41 @@ class TestPDFTableExtractorCardNumber:
         result = extractor.extract(Path("/tmp/cc.pdf"))
         assert result.card_number == "unknown"
 
+    @patch("bankstatements_core.extraction.pdf_extractor.RowPostProcessor")
+    @patch("bankstatements_core.adapters.pdfplumber_adapter.pdfplumber.open")
+    def test_statement_due_month_passed_to_row_post_processor(
+        self, mock_pdfplumber, mock_rpp
+    ):
+        """CC statement year and due month from page 1 reach RowPostProcessor."""
+        mock_pdf = MagicMock()
+        mock_page = MagicMock()
+        mock_pdf.pages = [mock_page]
+        mock_pdfplumber.return_value = mock_pdf
+        mock_page.width = 600
+        mock_cropped = MagicMock()
+        mock_cropped.extract_words.return_value = []
+        mock_page.crop.return_value = mock_cropped
+
+        extractor = PDFTableExtractor(
+            columns=TEST_COLUMNS,
+            options=PDFExtractorOptions(
+                enable_page_validation=False,
+                enable_header_check=False,
+                template=None,
+            ),
+        )
+        extractor._header_analyser = MagicMock()
+        extractor._header_analyser.is_credit_card_statement.return_value = True
+        extractor._header_analyser.extract_iban.return_value = None
+        extractor._header_analyser.extract_statement_year.return_value = 2026
+        extractor._header_analyser.extract_statement_due_month.return_value = 1
+
+        extractor.extract(Path("/tmp/cc.pdf"))
+
+        kwargs = mock_rpp.call_args.kwargs
+        assert kwargs["statement_year"] == 2026
+        assert kwargs["statement_due_month"] == 1
+
     def test_extract_card_number_extract_text_raises(self):
         """_extract_card_number returns None when page.extract_text() raises."""
         extractor = PDFTableExtractor(columns=TEST_COLUMNS)

@@ -10,7 +10,7 @@ import json
 import logging
 import re
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from bankstatements_core.domain.currency import reroute_cr_suffix
 from bankstatements_core.domain.models.extraction_scoring_config import (
@@ -22,12 +22,23 @@ from bankstatements_core.domain.models.extraction_warning import (
     ExtractionWarning,
 )
 from bankstatements_core.extraction.column_identifier import ColumnTypeIdentifier
+from bankstatements_core.services.date_parser import DateParserService
 
 if TYPE_CHECKING:
     from bankstatements_core.extraction.row_classifiers import RowClassifier
     from bankstatements_core.templates.template_model import BankTemplate
 
 logger = logging.getLogger(__name__)
+
+_date_parser_service = DateParserService()
+
+# A yearless CC date: digits, whitespace, 3+ letter month (e.g. "3 Feb")
+_YEARLESS_DATE_RE = re.compile(r"\d{1,2}\s+[A-Za-z]{3,}")
+
+# Statement rows are dated before the payment due date. A row whose month is
+# more than this many months after the due month belongs to the previous year
+# (e.g. a "15 Dec" row on a statement due in January).
+_DUE_MONTH_ROLLOVER_TOLERANCE = 2
 
 
 def extract_filename_date(filename: str) -> str:
@@ -60,6 +71,7 @@ class RowPostProcessor:
         filename: str,
         scoring_config: ExtractionScoringConfig | None = None,
         statement_year: int | None = None,
+        statement_due_month: int | None = None,
     ) -> None:
         self._columns = columns
         self._row_classifier = row_classifier
@@ -72,6 +84,7 @@ class RowPostProcessor:
             else ExtractionScoringConfig.default()
         )
         self._statement_year = statement_year
+        self._statement_due_month = statement_due_month
         self._date_col = ColumnTypeIdentifier.find_first_column_of_type(columns, "date")
         self._balance_col = ColumnTypeIdentifier.find_first_column_of_type(
             columns, "balance"
@@ -95,6 +108,33 @@ class RowPostProcessor:
             for old_key, new_key in self._template.column_aliases.items():
                 if old_key in row:
                     row[new_key] = row.pop(old_key)
+
+    def _row_statement_year(self, row: dict) -> int:
+        """Return the year to stamp on a row, rolling back across a year boundary.
+
+        The statement year comes from the Payment Due date. A yearless row dated
+        well after the due month (e.g. "15 Dec" on a statement due in January)
+        belongs to the previous year.
+
+        Args:
+            row: Row dictionary with a date already set
+
+        Returns:
+            self._statement_year, or self._statement_year - 1 on rollover
+        """
+        year = cast(int, self._statement_year)
+        if self._statement_due_month is None or not self._date_col:
+            return year
+        date_str = str(row.get(self._date_col) or "").strip()
+        if not _YEARLESS_DATE_RE.fullmatch(date_str):
+            return year
+        # Leap-year hint so "29 Feb" yields a month regardless of statement year
+        parsed = _date_parser_service.parse_transaction_date(date_str, hint_year=2000)
+        if parsed.year != 2000:
+            return year
+        if parsed.month - self._statement_due_month > _DUE_MONTH_ROLLOVER_TOLERANCE:
+            return year - 1
+        return year
 
     def process(self, row: dict, current_date: str) -> str:
         """Tag row with metadata and propagate date. Returns updated current_date.
@@ -156,7 +196,7 @@ class RowPostProcessor:
         # Metadata tagging
         row["Filename"] = self._filename
         if self._statement_year is not None:
-            row["statement_year"] = str(self._statement_year)
+            row["statement_year"] = str(self._row_statement_year(row))
         if self._template:
             row["document_type"] = self._template.document_type
             row["template_id"] = self._template.id

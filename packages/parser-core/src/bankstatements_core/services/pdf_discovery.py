@@ -8,6 +8,18 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
+def pdf_key(pdf: Path, input_dir: Path) -> str:
+    """Return a stable identifier for a PDF: its POSIX path relative to input_dir.
+
+    Two PDFs with the same file name in different subfolders get different keys.
+    Falls back to the bare file name when the PDF is not under input_dir.
+    """
+    try:
+        return pdf.relative_to(input_dir).as_posix()
+    except ValueError:
+        return pdf.name
+
+
 class PDFDiscoveryService:
     """Discovers PDF files in input directory.
 

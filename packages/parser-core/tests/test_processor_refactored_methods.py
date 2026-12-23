@@ -408,6 +408,45 @@ class TestCoverageGaps(unittest.TestCase):
             processor.set_duplicate_strategy(new_strategy)
             self.assertIs(processor._duplicate_strategy, new_strategy)
 
+    def test_set_duplicate_strategy_updates_live_detector(self):
+        """set_duplicate_strategy() must change the strategy used in processing."""
+        from bankstatements_core.patterns.strategies import (
+            DateAmountDuplicateStrategy,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            processor = self._make_processor(tmpdir)
+            new_strategy = DateAmountDuplicateStrategy()
+            processor.set_duplicate_strategy(new_strategy)
+            self.assertIs(processor._duplicate_service.strategy, new_strategy)
+            live = processor._registry.get_duplicate_detector()
+            self.assertIs(live.strategy, new_strategy)
+
+    def test_set_duplicate_strategy_updates_detector_with_injected_registry(self):
+        """Builder-created processors hold their own registry detector (ARCH-2)."""
+        from bankstatements_core.builders import BankStatementProcessorBuilder
+        from bankstatements_core.config.processor_config import (
+            ExtractionConfig,
+            ProcessorConfig,
+        )
+        from bankstatements_core.patterns.strategies import (
+            DateAmountDuplicateStrategy,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            config = ProcessorConfig(
+                input_dir=Path(tmpdir) / "input",
+                output_dir=Path(tmpdir) / "output",
+                extraction=ExtractionConfig(table_top_y=100, table_bottom_y=700),
+            )
+            processor = (
+                BankStatementProcessorBuilder().with_processor_config(config).build()
+            )
+            new_strategy = DateAmountDuplicateStrategy()
+            processor.set_duplicate_strategy(new_strategy)
+            live = processor._registry.get_duplicate_detector()
+            self.assertIs(live.strategy, new_strategy)
+
     @patch(
         "bankstatements_core.services.extraction_orchestrator.extract_tables_from_pdf"
     )
@@ -485,3 +524,51 @@ class TestCoverageGaps(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInvalidPDFEndToEnd(unittest.TestCase):
+    """Invalid PDFs flow through run() into excluded_files.json and the summary."""
+
+    def _run(self, files: dict[str, bytes]) -> tuple[dict, list]:
+        from bankstatements_core.config.app_config import AppConfig
+        from bankstatements_core.patterns.factories import ProcessorFactory
+
+        with tempfile.TemporaryDirectory() as tmp:
+            input_dir = Path(tmp) / "input"
+            output_dir = Path(tmp) / "output"
+            input_dir.mkdir()
+            output_dir.mkdir()
+            for name, content in files.items():
+                (input_dir / name).write_bytes(content)
+            config = AppConfig(
+                input_dir=input_dir,
+                output_dir=output_dir,
+                table_top_y=300,
+                table_bottom_y=720,
+                enable_dynamic_boundary=False,
+                sort_by_date=True,
+                totals_columns=["debit"],
+                generate_monthly_summary=False,
+                output_formats=["csv"],
+            )
+            summary = ProcessorFactory.create_from_config(config).run()
+            excluded_path = output_dir / "excluded_files.json"
+            excluded = (
+                json.loads(excluded_path.read_text())["excluded_files"]
+                if excluded_path.exists()
+                else []
+            )
+        return summary, excluded
+
+    def test_invalid_pdfs_recorded_and_counted(self):
+        summary, excluded = self._run({"x.pdf": b"not a pdf", "y.pdf": b"junk"})
+        self.assertEqual(summary["pdfs_failed"], 2)
+        self.assertEqual(summary["pdfs_extracted"], 0)
+        self.assertEqual(sorted(e["filename"] for e in excluded), ["x.pdf", "y.pdf"])
+        for entry in excluded:
+            self.assertIn("Failed to process PDF", entry["reason"])
+
+    def test_no_pdfs_reports_zero_failed(self):
+        summary, excluded = self._run({})
+        self.assertEqual(summary["pdfs_failed"], 0)
+        self.assertEqual(excluded, [])

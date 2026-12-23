@@ -1280,9 +1280,9 @@ class TestCCGroupingInProcessor(unittest.TestCase):
         # _process_transaction_group was called for the CC group
         called_suffixes = [call.args[0] for call in mock_ptg.call_args_list]
         self.assertIn(
-            "1234",
+            "cc_1234",
             called_suffixes,
-            f"_process_transaction_group must be called with CC card suffix, got: {called_suffixes}",
+            f"_process_transaction_group must be called with cc_-prefixed card suffix, got: {called_suffixes}",
         )
 
     def test_unknown_iban_group_excluded_and_not_written(self):

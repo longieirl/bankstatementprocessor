@@ -84,6 +84,7 @@ class PDFTableExtractor:
         iban = None
         card_number: str | None = None
         statement_year: int | None = None
+        statement_due_month: int | None = None
 
         with self._pdf_reader.open(pdf_path) as pdf:
             # --- Page 1 pre-scan: gather document-level metadata before processing rows ---
@@ -98,6 +99,9 @@ class PDFTableExtractor:
                     card_number = extracted if extracted is not None else "unknown"
 
                     statement_year = self._header_analyser.extract_statement_year(page1)
+                    statement_due_month = (
+                        self._header_analyser.extract_statement_due_month(page1)
+                    )
                     if statement_year is None:
                         logger.warning(
                             "Could not determine statement year from '%s'. "
@@ -135,6 +139,7 @@ class PDFTableExtractor:
                     filename_date=filename_date,
                     filename=pdf_path.name,
                     statement_year=statement_year,
+                    statement_due_month=statement_due_month,
                 )
             )
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -31,9 +32,10 @@ _IBAN_HEADER_Y = 350
 #   "Payment Due Date: 20 Feb 2026"
 #   "Total Minimum Payment Due 17th April, 2026"
 #   "Total Minimum Payment Due 20th March, 2026"
+# Group 1 is the month word, group 2 the year.
 _PAYMENT_DUE_PATTERNS = [
-    r"Payment\s+Due\s+Date\s*[:\s]\s*\d{1,2}(?:st|nd|rd|th)?\s+\w+,?\s+(\d{4})",
-    r"Payment\s+Due\s+\d{1,2}(?:st|nd|rd|th)?\s+\w+,?\s+(\d{4})",
+    r"Payment\s+Due\s+Date\s*[:\s]\s*\d{1,2}(?:st|nd|rd|th)?\s+(\w+),?\s+(\d{4})",
+    r"Payment\s+Due\s+\d{1,2}(?:st|nd|rd|th)?\s+(\w+),?\s+(\d{4})",
 ]
 
 
@@ -81,17 +83,43 @@ class PageHeaderAnalyser:
         Returns:
             Four-digit year as int if found, None otherwise
         """
+        match = self._match_payment_due(page)
+        if match is None:
+            return None
+        year = int(match.group(2))
+        logger.debug("Statement year %d extracted from 'Payment Due' field", year)
+        return year
+
+    def extract_statement_due_month(self, page: Any) -> int | None:
+        """Extract the month (1-12) of the 'Payment Due' date.
+
+        Used with the statement year to detect rows that belong to the year
+        before the due date (e.g. December rows on a statement due in January).
+
+        Args:
+            page: pdfplumber page object (page 1 only)
+
+        Returns:
+            Month number if the Payment Due date and its month name were found,
+            None otherwise
+        """
+        match = self._match_payment_due(page)
+        if match is None:
+            return None
+        try:
+            return datetime.strptime(match.group(1)[:3], "%b").month
+        except ValueError:
+            return None
+
+    def _match_payment_due(self, page: Any) -> re.Match[str] | None:
+        """Return the first 'Payment Due' regex match in the page text, if any."""
         try:
             page_text = page.extract_text()
             if page_text:
                 for pattern in _PAYMENT_DUE_PATTERNS:
                     match = re.search(pattern, page_text, re.IGNORECASE)
                     if match:
-                        year = int(match.group(1))
-                        logger.debug(
-                            "Statement year %d extracted from 'Payment Due' field", year
-                        )
-                        return year
+                        return match
         except (AttributeError, ValueError, TypeError) as e:
             logger.warning("Error extracting statement year from page: %s", e)
         return None
