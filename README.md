@@ -40,7 +40,9 @@ docker run --rm --network none \
 ls output/
 ```
 
-Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`; credit cards use `bank_statements_cc_<last4-of-card>.csv`). Your PDFs never leave your machine.
+Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`; credit cards use `bank_statements_cc_<last4-of-card>.csv`). Alongside them, `ibans.json` and `cc.json` list each PDF with its masked IBAN or card number, and `excluded_files.json` lists PDFs that were skipped or could not be read. Your PDFs never leave your machine.
+
+Upgrading from 0.1.x? Output names and JSON fields changed in 0.2.0. See [CHANGELOG.md](CHANGELOG.md).
 
 **Prefer Python over Docker?** See [docs/QUICK_START.md](docs/QUICK_START.md) for the pip route, building from source, and troubleshooting. All settings are environment variables, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
@@ -49,7 +51,7 @@ Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, pl
 ## Features
 
 - PDF extraction with configurable table boundaries
-- CSV, JSON, and Excel export
+- CSV, JSON, and Excel export, with spreadsheet formula injection protection
 - Batch processing with recursive directory scanning
 - SHA-256 duplicate detection
 - Transaction type classification (income, expense, refund, transfer, cash_withdrawal, cash_deposit)
@@ -121,6 +123,8 @@ Place PDFs in `./input/` before running. Results are written to `./output/`.
 
 Mount PDFs at `/app/input` (read-only) and an output folder at `/app/output`. Drop `--network none` if you don't need offline isolation. Set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for all options.
 
+**Exit codes:** `0` success (including partial success), `1` configuration error, `2` file not found, `3` permission denied, `4` unexpected error, `5` every PDF failed to process, `130` interrupted.
+
 ---
 
 ## Development
@@ -129,10 +133,10 @@ Mount PDFs at `/app/input` (read-only) and an output folder at `/app/output`. Dr
 
 ```bash
 # Install parser-core in editable mode
-pip install -e packages/parser-core[dev,test]
+pip install -e "packages/parser-core[dev,test]"
 
 # Install parser-cli in editable mode (depends on parser-core)
-pip install -e packages/parser-cli[test]
+pip install -e "packages/parser-cli[test]"
 ```
 
 **Common commands:**

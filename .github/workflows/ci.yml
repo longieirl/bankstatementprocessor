@@ -408,6 +408,15 @@ jobs:
           pip install yamllint --quiet
           yamllint -c .yamllint.yml .
 
+      - name: Check pip extras are quoted in docs
+        run: |
+          pattern='pip3? install.*(^|[[:space:]`])[^"'"'"'[:space:]`]+\[[^]"'"'"'[:space:]]+\]'
+          if git grep -nE "$pattern" -- '*.md' Makefile; then
+            echo "::error::Unquoted pip extras found above (zsh globs brackets). Quote them, e.g. pip install -e \"packages/parser-core[dev,test]\""
+            exit 1
+          fi
+          echo "No unquoted pip extras found."
+
   # ---------------------------------------------------------------------------
   # Workflow lint — validates GitHub Actions YAML syntax on PRs.
   # ---------------------------------------------------------------------------
