@@ -16,8 +16,6 @@ pyright>=1.1.414
 # Type stubs (compatible versions)
 types-python-dateutil>=2.9.0.20261104
 types-openpyxl>=3.1.5.20261216
-types-tabulate>=0.10.0.20261217
-# Note: python-dotenv has inline types (py.typed), no stub package needed
 # Note: types-requests removed (requests library not used for GDPR compliance)
 
 # Development and debugging tools

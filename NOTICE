@@ -21,27 +21,15 @@ This product includes software developed by third parties:
    Copyright (c) Jeremy Singer-Vine
    https://github.com/jsvine/pdfplumber
 
-2. pypdf (BSD-3-Clause License)
-   Copyright (c) Mathieu Fenniak and contributors
-   https://github.com/py-pdf/pypdf
-
-3. pandas (BSD-3-Clause License)
+2. pandas (BSD-3-Clause License)
    Copyright (c) PyData Development Team
    https://github.com/pandas-dev/pandas
 
-4. python-dotenv (BSD-3-Clause License)
-   Copyright (c) Saurabh Kumar
-   https://github.com/theskumar/python-dotenv
-
-5. tabulate (MIT License)
-   Copyright (c) Sergey Astanin
-   https://github.com/astanin/python-tabulate
-
-6. cryptography (Apache-2.0 OR BSD-3-Clause)
+3. cryptography (Apache-2.0 OR BSD-3-Clause)
    Copyright (c) Python Cryptographic Authority
    https://github.com/pyca/cryptography
 
-7. openpyxl (MIT License)
+4. openpyxl (MIT License)
    Copyright (c) Eric Gazoni and Charlie Clark
    https://github.com/theorchard/openpyxl
 
@@ -55,10 +43,7 @@ The following dependencies are included in this distribution:
 
 FREE TIER DEPENDENCIES:
 - pdfplumber: PDF parsing and table extraction
-- pypdf: PDF utilities and security patches
 - pandas: Data processing and analysis
-- python-dotenv: Environment configuration management
-- tabulate: Table formatting for CLI output
 - cryptography: Cryptographic operations and license validation
 
 PAID TIER DEPENDENCIES:

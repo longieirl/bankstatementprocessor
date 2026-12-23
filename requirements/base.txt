@@ -2,10 +2,7 @@
 # Core dependencies
 
 pdfplumber>=0.11.10  # PDF parsing (updated 2026-03-02)
-pypdf>=7.4.1  # PDF utilities - security patches (updated 2026-03-02)
 pandas>=3.1.2  # Data processing
-python-dotenv>=1.2.4  # Environment configuration
-tabulate>=0.10.0  # Table formatting
 cryptography>=51.0.1  # Cryptographic operations - security patches (updated 2026-04-29)
 openpyxl>=3.1.5  # Excel export (.xlsx format)
 

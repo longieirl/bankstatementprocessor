@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-23
+
+### Breaking changes
+- Credit card output files are named `*_cc_<last4>.*` (previously the bare last-4 suffix)
+- `ibans.json` and `cc.json` no longer contain SHA-256 digest fields; only masked values are written
+- PDF keys in `excluded_files.json` and related outputs use the path relative to `input/`, so same-named files in different subfolders no longer collide
+- CLI exits with code `5` when no PDF was extracted and at least one failed to process
+- Processing summary includes a new `pdfs_failed` key
+- CSV cells that start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'`; XLSX cells are written as text
+
+### Fixed
+- Yearless dates use placeholder year 2000 instead of 1900, so 29 February parses
+- Credit card statements spanning a year boundary assign the previous year to transactions more than 2 months after the statement due month
+- Monthly summary and expense analysis use the statement year for yearless dates
+- Non-finite amounts (`NaN`, `Infinity`) are rejected instead of propagating
+- Failed and zero-page PDFs are recorded in `excluded_files.json`
+- `RECURRING_INTELLIGENCE` is honoured by processors built through `ProcessorFactory`
+- `set_duplicate_strategy()` updates the duplicate detector used by the service registry
+
+### Security
+- CSV/XLSX formula injection neutralised in output strategies
+- Release workflows pin `aquasecurity/trivy-action` and `pypa/gh-action-pypi-publish` to commit SHAs
+- Release image is scanned by Trivy before the multi-arch push, not after
+- Bandit CI steps fail on findings (removed `|| true`)
+- `pip-audit` audits the installed CI environment instead of `requirements/base.txt`
+
+### Removed
+- Unused dependencies `pypdf`, `python-dotenv`, `tabulate` (and `types-tabulate`)
+
 ## [0.1.10] - 2026-11-03
 
 ### Added
