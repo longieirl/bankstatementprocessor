@@ -203,13 +203,15 @@ jobs:
         pip install -e packages/parser-cli
 
     - name: Bandit — parser-core
-      run: bandit -r packages/parser-core/src -f json -o bandit-core.json || true
+      run: bandit -r packages/parser-core/src -f json -o bandit-core.json
 
     - name: Bandit — parser-cli
-      run: bandit -r packages/parser-cli/src -f json -o bandit-free.json || true
+      run: bandit -r packages/parser-cli/src -f json -o bandit-free.json
 
     - name: pip-audit — dependency vulnerability scan
-      run: pip-audit -r requirements/base.txt --progress-spinner off -f json -o pip-audit-report.json
+      # Audit the environment CI installed (parser-core + parser-cli and their resolved deps),
+      # not requirements/base.txt. --skip-editable skips the local packages themselves.
+      run: pip-audit --skip-editable --progress-spinner off -f json -o pip-audit-report.json
 
     - name: Complexity gate (Xenon)
       run: |

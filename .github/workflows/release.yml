@@ -86,7 +86,53 @@ jobs:
             echo "vcs_ref=${VCS_REF}"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Build and push Docker image
+      # Build locally and scan BEFORE anything is pushed. `load: true` cannot load a
+      # multi-platform result into the runner's classic Docker image store, so only
+      # linux/amd64 (the runner's native arch) is built and scanned here.
+      - name: Build Docker image for scanning (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: production  # Build production stage only (excludes dev dependencies)
+          platforms: linux/amd64
+          load: true
+          push: false
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            BUILD_DATE=${{ steps.meta.outputs.build_date }}
+            VCS_REF=${{ steps.meta.outputs.vcs_ref }}
+          tags: |
+            ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+
+      - name: Run Trivy vulnerability scanner on release
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: 'ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'  # Block release on critical/high vulnerabilities
+          ignore-unfixed: true  # Ignore CVEs with no fix available (documented in CVE_RESPONSE_2026-02-06.md)
+
+      - name: Generate vulnerability report for release
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        if: always()
+        with:
+          image-ref: 'ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}'
+          format: 'json'
+          output: 'release-trivy-report.json'
+
+      - name: Upload release vulnerability report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-vulnerability-report
+          path: release-trivy-report.json
+
+      # Runs only if every step above succeeded (default success() condition), i.e.
+      # the Trivy gate passed. Layers come from the builder's local cache populated by
+      # the scan build; only the arm64 platform is built fresh.
+      - name: Push Docker image
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -111,30 +157,6 @@ jobs:
         run: |
           docker pull "ghcr.io/longieirl/bankstatements:${RELEASE_VERSION}"
           docker inspect "ghcr.io/longieirl/bankstatements:${RELEASE_VERSION}" | jq '.[0].Config.Labels'
-
-      - name: Run Trivy vulnerability scanner on release
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: 'ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}'
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'  # Block release on critical/high vulnerabilities
-          ignore-unfixed: true  # Ignore CVEs with no fix available (documented in CVE_RESPONSE_2026-02-06.md)
-
-      - name: Generate vulnerability report for release
-        uses: aquasecurity/trivy-action@master
-        if: always()
-        with:
-          image-ref: 'ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}'
-          format: 'json'
-          output: 'release-trivy-report.json'
-
-      - name: Upload release vulnerability report
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: release-vulnerability-report
-          path: release-trivy-report.json
 
   create-release:
     name: Create GitHub Release
