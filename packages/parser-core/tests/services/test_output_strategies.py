@@ -427,3 +427,39 @@ class TestExcelFormulaInjection(unittest.TestCase):
         self.assertEqual(ws["C2"].value, -12.5)
         self.assertEqual(ws["B3"].value, "TESCO")
         wb.close()
+
+
+class TestJSONExtractionWarnings(unittest.TestCase):
+    """JSON output writes extraction_warnings as a list, not an escaped string."""
+
+    def setUp(self):
+        self.temp_dir = TemporaryDirectory()
+        self.path = Path(self.temp_dir.name) / "out.json"
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def _write_read(self, rows):
+        import json
+
+        JSONOutputStrategy().write(rows, self.path, ["Date", "extraction_warnings"])
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def test_warnings_string_decoded_to_list(self):
+        warning = '[{"code": "MISSING_BALANCE", "message": "m", "page": 1}]'
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "extraction_warnings": warning}]
+        )
+        self.assertEqual(
+            rows[0]["extraction_warnings"],
+            [{"code": "MISSING_BALANCE", "message": "m", "page": 1}],
+        )
+
+    def test_empty_warnings_string_becomes_empty_list(self):
+        rows = self._write_read([{"Date": "01/01/2024", "extraction_warnings": "[]"}])
+        self.assertEqual(rows[0]["extraction_warnings"], [])
+
+    def test_input_rows_not_mutated(self):
+        row = {"Date": "01/01/2024", "extraction_warnings": "[]"}
+        self._write_read([row])
+        self.assertEqual(row["extraction_warnings"], "[]")
