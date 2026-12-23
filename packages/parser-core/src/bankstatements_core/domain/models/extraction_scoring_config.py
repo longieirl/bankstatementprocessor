@@ -19,18 +19,20 @@ class ExtractionScoringConfig:
     Attributes:
         penalty_date_propagated: Applied when a date is filled in from a
             prior row or the filename rather than read directly from the row.
-        penalty_missing_balance: Applied when the balance field is absent or
-            empty for a transaction row.
+            Defaults to 0.0: statements routinely print the date only on the
+            first row of each day, so propagation is expected, not suspect.
+        penalty_missing_balance: Applied when no row in a consecutive date
+            group has a balance.
 
     Examples:
         >>> cfg = ExtractionScoringConfig.default()
         >>> cfg.penalty_date_propagated
-        0.1
+        0.0
         >>> cfg.penalty_missing_balance
         0.2
     """
 
-    penalty_date_propagated: float = 0.1
+    penalty_date_propagated: float = 0.0
     penalty_missing_balance: float = 0.2
 
     def __post_init__(self) -> None:

@@ -341,8 +341,18 @@ class JSONOutputStrategy(OutputFormatStrategy):
     def _prepare_data(
         self, transactions: list[dict], column_names: list[str]
     ) -> list[dict]:
-        """Prepare data as list for JSON output."""
-        return transactions
+        """Prepare data as list for JSON output.
+
+        extraction_warnings is carried as a JSON string so CSV and Excel can
+        hold it in one cell; JSON output decodes it into a real list.
+        """
+        prepared = []
+        for row in transactions:
+            warnings = row.get("extraction_warnings")
+            if isinstance(warnings, str):
+                row = {**row, "extraction_warnings": json.loads(warnings or "[]")}
+            prepared.append(row)
+        return prepared
 
     def _write_data(
         self, data: list[dict], file_path: Path, column_names: list[str], **kwargs: Any

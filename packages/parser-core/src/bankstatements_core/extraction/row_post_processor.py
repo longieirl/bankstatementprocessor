@@ -185,19 +185,11 @@ class RowPostProcessor:
                 ExtractionWarning(
                     code=CODE_DATE_PROPAGATED,
                     message=f"date propagated from previous row ('{fallback_date}')",
+                    page=page_num,
                 ).to_dict()
             )
 
-        # Missing balance
-        if self._balance_col and not row.get(self._balance_col, "").strip():
-            score -= self._scoring_config.penalty_missing_balance
-            warnings.append(
-                ExtractionWarning(
-                    code=CODE_MISSING_BALANCE,
-                    message="balance field is missing or empty",
-                ).to_dict()
-            )
-
+        # Missing balance is judged per date group in finalize()
         row["confidence_score"] = str(max(0.0, min(1.0, score)))
         if warnings:
             row["extraction_warnings"] = json.dumps(warnings)
@@ -216,6 +208,50 @@ class RowPostProcessor:
             row["template_id"] = None
 
         return current_date
+
+    def finalize(self, rows: list[dict]) -> None:
+        """Flag MISSING_BALANCE per date group once all pages are processed.
+
+        Bank statements usually print the running balance only on the last row
+        of each day. A row without a balance is fine when another row in the
+        same consecutive date group has one; only groups where no row has a
+        balance are penalised.
+
+        Args:
+            rows: Processed rows for the whole document (modified in-place)
+        """
+        if not self._balance_col or not self._date_col:
+            return
+        balance_col = self._balance_col
+        date_col = self._date_col
+        transactions = [r for r in rows if "confidence_score" in r]
+        group: list[dict] = []
+        for row in transactions:
+            if group and row.get(date_col) != group[0].get(date_col):
+                self._flag_group_missing_balance(group, balance_col)
+                group = []
+            group.append(row)
+        if group:
+            self._flag_group_missing_balance(group, balance_col)
+
+    def _flag_group_missing_balance(self, group: list[dict], balance_col: str) -> None:
+        """Penalise every row in a date group that has no balance at all."""
+        if any(str(r.get(balance_col) or "").strip() for r in group):
+            return
+        penalty = self._scoring_config.penalty_missing_balance
+        for row in group:
+            page = row.get("source_page")
+            warnings = json.loads(row.get("extraction_warnings", "[]"))
+            warnings.append(
+                ExtractionWarning(
+                    code=CODE_MISSING_BALANCE,
+                    message="balance field is missing or empty",
+                    page=int(page) if page else None,
+                ).to_dict()
+            )
+            row["extraction_warnings"] = json.dumps(warnings)
+            score = float(row["confidence_score"]) - penalty
+            row["confidence_score"] = str(max(0.0, min(1.0, score)))
 
 
 class StatefulPageRowProcessor:
@@ -264,6 +300,10 @@ class StatefulPageRowProcessor:
             if row:
                 result.append(row)
         return result
+
+    def finalize(self, rows: list[dict]) -> None:
+        """Run document-level checks on all processed rows (see RowPostProcessor)."""
+        self._post_processor.finalize(rows)
 
     def current_date(self) -> str:
         """Return the most recently seen date across all processed pages."""

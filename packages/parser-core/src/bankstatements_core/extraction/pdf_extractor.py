@@ -156,6 +156,8 @@ class PDFTableExtractor:
 
                 rows.extend(page_processor.process_page(page_rows, page_num))
 
+            page_processor.finalize(rows)
+
             return ExtractionResult(
                 transactions=dicts_to_transactions(rows),
                 page_count=len(pdf.pages),

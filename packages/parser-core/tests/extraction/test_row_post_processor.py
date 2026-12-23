@@ -279,6 +279,32 @@ class TestStatefulPageRowProcessor:
         )
         assert rows[0]["source_page"] == "2"
 
+    def test_finalize_flags_missing_balance_across_pages(self):
+        """A date group split across pages is judged as one group."""
+        import json
+
+        from bankstatements_core.extraction.row_post_processor import (
+            StatefulPageRowProcessor,
+        )
+
+        def _row(balance):
+            return {
+                "Date": "01/01/2024",
+                "Details": "A",
+                "Debit €": "1.00",
+                "Credit €": "",
+                "Balance €": balance,
+            }
+
+        wrapper = StatefulPageRowProcessor(_make_processor())
+        rows = wrapper.process_page([_row("")], page_num=1)
+        rows += wrapper.process_page([_row("99.00")], page_num=2)
+        wrapper.finalize(rows)
+        codes = [
+            w["code"] for w in json.loads(rows[0].get("extraction_warnings", "[]"))
+        ]
+        assert "MISSING_BALANCE" not in codes
+
 
 AIB_CC_COLUMNS = {
     "Transaction Date": (26, 78),
