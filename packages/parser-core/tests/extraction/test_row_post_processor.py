@@ -258,6 +258,76 @@ class TestStatefulPageRowProcessor:
         assert wrapper.current_date() == ""
         assert wrapper.last_date_source() == ""
 
+    def test_page_number_stamped_as_source_page(self):
+        """Transaction rows carry the page number they were extracted from."""
+        from bankstatements_core.extraction.row_post_processor import (
+            StatefulPageRowProcessor,
+        )
+
+        wrapper = StatefulPageRowProcessor(_make_processor())
+        rows = wrapper.process_page(
+            [
+                {
+                    "Date": "01/01/2024",
+                    "Details": "A",
+                    "Debit €": "",
+                    "Credit €": "",
+                    "Balance €": "",
+                }
+            ],
+            page_num=2,
+        )
+        assert rows[0]["source_page"] == "2"
+
+
+AIB_CC_COLUMNS = {
+    "Transaction Date": (26, 78),
+    "Posting Date": (78, 118),
+    "Transaction Details": (118, 365),
+    "Amount": (365, 430),
+}
+AIB_CC_ALIASES = {
+    "Transaction Date": "Date",
+    "Transaction Details": "Details",
+    "Amount": "Debit",
+}
+
+
+class TestAliasedTemplateColumns:
+    """Date and balance lookups must use canonical names after column_aliases."""
+
+    def _process(self, date, statement_year=None, due_month=None):
+        template = Mock()
+        template.document_type = "credit_card_statement"
+        template.id = "aib_credit_card"
+        template.column_aliases = AIB_CC_ALIASES
+        proc = RowPostProcessor(
+            columns=AIB_CC_COLUMNS,
+            row_classifier=_make_classifier("transaction"),
+            template=template,
+            filename_date="",
+            filename="cc.pdf",
+            statement_year=statement_year,
+            statement_due_month=due_month,
+        )
+        row = {
+            "Transaction Date": date,
+            "Posting Date": "5 Feb",
+            "Transaction Details": "Shop",
+            "Amount": "84.54",
+        }
+        proc.process(row, "")
+        return row
+
+    def test_cc_row_without_balance_column_has_no_missing_balance_warning(self):
+        row = self._process("2 Feb")
+        assert "extraction_warnings" not in row
+        assert row["confidence_score"] == "1.0"
+
+    def test_cc_december_row_on_january_statement_gets_previous_year(self):
+        row = self._process("15 Dec", statement_year=2026, due_month=1)
+        assert row["statement_year"] == "2025"
+
 
 class TestColumnAliasesNormalisation:
     """Tests for column_aliases row dict normalisation (CC-05)."""

@@ -305,6 +305,7 @@ class TestPDFTableExtractor:
 
         assert result.page_count == 2
         assert len(result.transactions) == 2
+        assert [t.source_page for t in result.transactions] == [1, 2]
 
     @patch("bankstatements_core.adapters.pdfplumber_adapter.pdfplumber.open")
     def test_extract_date_propagation_across_rows(self, mock_pdfplumber):
