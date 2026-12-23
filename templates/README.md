@@ -328,7 +328,7 @@ Use pdfplumber or trial-and-error to find coordinates:
 cp mybank.json templates/
 
 # Run extraction
-python -m src.app
+bankstatements
 
 # Check logs for template loading
 # Should see: "Loaded template: mybank from mybank.json"
@@ -358,7 +358,7 @@ Override the default templates directory:
 
 ```bash
 export BANK_TEMPLATES_DIR=/custom/templates
-python -m src.app
+bankstatements
 ```
 
 Use cases:
@@ -372,7 +372,7 @@ Set the default template when detection fails:
 
 ```bash
 export DEFAULT_TEMPLATE=revolut
-python -m src.app
+bankstatements
 ```
 
 Without this variable, the first enabled template is used as default.
@@ -384,7 +384,7 @@ Without this variable, the first enabled template is used as default.
 ```python
 # tests/templates/test_mybank.py
 from pathlib import Path
-from src.templates.template_registry import TemplateRegistry
+from bankstatements_core.templates.template_registry import TemplateRegistry
 
 def test_mybank_template_loads():
     """Test MyBank template loads correctly."""
@@ -399,7 +399,7 @@ def test_mybank_template_loads():
 ### Integration Test
 
 ```python
-from src.detection.template_detector import TemplateDetector
+from bankstatements_core.templates.template_detector import TemplateDetector
 
 def test_mybank_detection():
     """Test MyBank PDF is detected correctly."""
@@ -415,7 +415,7 @@ def test_mybank_detection():
 
 ```bash
 # Test with sample PDF
-python -m src.app
+bankstatements
 # Process a MyBank PDF
 # Verify output CSV has correct transactions
 ```

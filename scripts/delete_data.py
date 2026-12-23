@@ -10,8 +10,8 @@ from pathlib import Path
 # Add parent directory to path for imports  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent.parent))  # noqa: E402
 
-from src.app import AppConfig  # noqa: E402
-from src.services.data_retention import DataRetentionService  # noqa: E402
+from bankstatements_core.config.app_config import AppConfig  # noqa: E402
+from bankstatements_core.services.data_retention import DataRetentionService  # noqa: E402
 
 logger = logging.getLogger(__name__)
 

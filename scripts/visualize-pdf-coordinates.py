@@ -15,10 +15,10 @@ from PIL import ImageDraw, ImageFont
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.analysis.bbox_utils import BBox
-from src.analysis.column_analyzer import ColumnAnalyzer
-from src.analysis.iban_spatial_filter import IBANSpatialFilter
-from src.analysis.table_detector import TableDetector
+from bankstatements_core.analysis.bbox_utils import BBox
+from bankstatements_core.analysis.column_analyzer import ColumnAnalyzer
+from bankstatements_core.analysis.iban_spatial_filter import IBANSpatialFilter
+from bankstatements_core.analysis.table_detector import TableDetector
 
 
 def visualize_pdf_coordinates(
