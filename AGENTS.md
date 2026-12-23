@@ -84,9 +84,11 @@ pdf_table_extractor.py  # legacy shim — delegates to extraction/, treat as dep
 ## Development Setup
 
 ```bash
-pip install -e packages/parser-core[dev,test]
-pip install -e packages/parser-cli[test]
+pip install -e "packages/parser-core[dev,test]"
+pip install -e "packages/parser-cli[test]"
 ```
+
+Always quote bracketed pip extras in docs and commands. zsh (the macOS default shell) treats unquoted `[...]` as a glob and fails with `no matches found`.
 
 ---
 
