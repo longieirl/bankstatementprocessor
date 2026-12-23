@@ -154,7 +154,7 @@ class PDFTableExtractor:
                     len(page_rows),
                 )
 
-                rows.extend(page_processor.process_page(page_rows))
+                rows.extend(page_processor.process_page(page_rows, page_num))
 
             return ExtractionResult(
                 transactions=dicts_to_transactions(rows),

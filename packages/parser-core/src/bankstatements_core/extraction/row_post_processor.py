@@ -85,9 +85,17 @@ class RowPostProcessor:
         )
         self._statement_year = statement_year
         self._statement_due_month = statement_due_month
-        self._date_col = ColumnTypeIdentifier.find_first_column_of_type(columns, "date")
+        # Rows are renamed via column_aliases before these lookups run, so
+        # resolve column types against the canonical (aliased) names.
+        aliases = (
+            template.column_aliases if template and template.column_aliases else {}
+        )
+        canonical_columns = {aliases.get(name, name): b for name, b in columns.items()}
+        self._date_col = ColumnTypeIdentifier.find_first_column_of_type(
+            canonical_columns, "date"
+        )
         self._balance_col = ColumnTypeIdentifier.find_first_column_of_type(
-            columns, "balance"
+            canonical_columns, "balance"
         )
         self._last_source: str = ""
 
@@ -136,7 +144,7 @@ class RowPostProcessor:
             return year - 1
         return year
 
-    def process(self, row: dict, current_date: str) -> str:
+    def process(self, row: dict, current_date: str, page_num: int | None = None) -> str:
         """Tag row with metadata and propagate date. Returns updated current_date.
 
         Only processes rows classified as 'transaction'; others are left unchanged.
@@ -148,6 +156,7 @@ class RowPostProcessor:
         Args:
             row: Row dictionary (modified in-place)
             current_date: Most recently seen date
+            page_num: 1-based page the row came from, stamped as source_page
 
         Returns:
             Updated current_date
@@ -195,6 +204,8 @@ class RowPostProcessor:
 
         # Metadata tagging
         row["Filename"] = self._filename
+        if page_num is not None:
+            row["source_page"] = str(page_num)
         if self._statement_year is not None:
             row["statement_year"] = str(self._row_statement_year(row))
         if self._template:
@@ -227,13 +238,16 @@ class StatefulPageRowProcessor:
         self._current_date: str = ""
         self._last_source: str = ""
 
-    def process_page(self, page_rows: list[dict] | None) -> list[dict]:
+    def process_page(
+        self, page_rows: list[dict] | None, page_num: int | None = None
+    ) -> list[dict]:
         """Process all rows on a page, maintaining date state.
 
         Args:
             page_rows: Rows extracted from one page, or None if the page was
                        skipped (table structure not found). A None value is a
                        no-op — date state is preserved unchanged.
+            page_num: 1-based page number, stamped on rows as source_page
 
         Returns:
             Non-empty processed rows, or [] if page_rows is None/empty.
@@ -243,7 +257,9 @@ class StatefulPageRowProcessor:
 
         result: list[dict] = []
         for row in page_rows:
-            self._current_date = self._post_processor.process(row, self._current_date)
+            self._current_date = self._post_processor.process(
+                row, self._current_date, page_num
+            )
             self._last_source = self._post_processor._last_source
             if row:
                 result.append(row)
