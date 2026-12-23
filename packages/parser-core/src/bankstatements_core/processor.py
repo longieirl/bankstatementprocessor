@@ -22,6 +22,7 @@ from bankstatements_core.services.duplicate_detector import DuplicateDetectionSe
 from bankstatements_core.services.expense_analysis import ExpenseAnalysisService
 from bankstatements_core.services.monthly_summary import MonthlySummaryService
 from bankstatements_core.services.output_orchestrator import OutputOrchestrator
+from bankstatements_core.services.pdf_discovery import pdf_key
 from bankstatements_core.services.pdf_processing_orchestrator import (
     PDFProcessingOrchestrator,
 )
@@ -339,17 +340,20 @@ class BankStatementProcessor:
         pdf_ibans: dict[str, str] = {}
         for extraction in bank_results:
             if extraction.iban:
-                pdf_ibans[extraction.source_file.name] = extraction.iban
+                pdf_ibans[pdf_key(extraction.source_file, Path(self.input_dir))] = (
+                    extraction.iban
+                )
             all_bank_txns.extend(extraction.transactions)
 
         all_cc_txns: list[Transaction] = []
         pdf_card_numbers: dict[str, str] = {}
         for extraction in cc_results:
             card_num = extraction.card_number or "unknown"
-            pdf_card_numbers[extraction.source_file.name] = card_num
+            source_key = pdf_key(extraction.source_file, Path(self.input_dir))
+            pdf_card_numbers[source_key] = card_num
             for tx in extraction.transactions:
                 if not tx.filename:
-                    tx.filename = extraction.source_file.name
+                    tx.filename = source_key
             all_cc_txns.extend(extraction.transactions)
 
         return all_bank_txns, pdf_ibans, all_cc_txns, pdf_card_numbers
@@ -428,8 +432,10 @@ class BankStatementProcessor:
 
         # Step 3b: Process each card group (CC)
         for card_suffix, card_txns in txns_by_card.items():
+            # cc_ filename prefix keeps card files from overwriting a bank
+            # IBAN group that shares the same last-4 digits (or "unknown")
             result = self._process_transaction_group(
-                card_suffix, card_txns, "Credit Card"
+                f"cc_{card_suffix}", card_txns, "Credit Card"
             )
 
             logger.debug(

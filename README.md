@@ -40,7 +40,7 @@ docker run --rm --network none \
 ls output/
 ```
 
-Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`). Your PDFs never leave your machine.
+Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`; credit cards use `bank_statements_cc_<last4-of-card>.csv`). Your PDFs never leave your machine.
 
 **Prefer Python over Docker?** See [docs/QUICK_START.md](docs/QUICK_START.md) for the pip route, building from source, and troubleshooting. All settings are environment variables, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
@@ -115,8 +115,8 @@ Place PDFs in `./input/` before running. Results are written to `./output/`.
 | Tag | Description |
 |---|---|
 | `latest` | Most recent release |
-| `0.1.10` | Exact version |
-| `0.1` | Latest patch of minor |
+| `0.2.0` | Exact version |
+| `0.2` | Latest patch of minor |
 | `0` | Latest minor of major |
 
 Mount PDFs at `/app/input` (read-only) and an output folder at `/app/output`. Drop `--network none` if you don't need offline isolation. Set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for all options.

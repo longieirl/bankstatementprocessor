@@ -94,10 +94,8 @@ class TestSaveCardNumbers(unittest.TestCase):
         )
         return orch
 
-    def test_cc_json_written_with_masked_and_digest(self):
-        """cc.json is written when a CC PDF is processed; entry has card_masked and card_digest."""
-        import hashlib
-
+    def test_cc_json_written_with_masked_and_no_digest(self):
+        """cc.json is written when a CC PDF is processed; entry has card_masked only."""
         card_number = "4402 60** **** 9459"
         orch = self._make_orchestrator_with_cc_result(card_number)
         orch.process_all_pdfs(Path("/tmp"))
@@ -119,10 +117,9 @@ class TestSaveCardNumbers(unittest.TestCase):
         self.assertEqual(
             entry["card_masked"], "4402********9459"
         )  # 16 chars stripped → 8 middle stars
-        self.assertEqual(len(entry["card_digest"]), 64)
-        self.assertEqual(
-            entry["card_digest"], hashlib.sha256(card_number.encode()).hexdigest()
-        )
+        # No unsalted digest of the card number may be persisted (SEC-4)
+        self.assertNotIn("card_digest", entry)
+        self.assertEqual(set(entry), {"pdf_filename", "card_masked"})
 
     def test_card_masked_strips_spaces_and_masks_middle(self):
         """card_masked: spaces removed, first-4 + asterisks + last-4."""

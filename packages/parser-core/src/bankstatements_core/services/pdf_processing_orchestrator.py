@@ -9,7 +9,6 @@ This module orchestrates the complete PDF processing pipeline including:
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from bankstatements_core.config.processor_config import ExtractionConfig
 from bankstatements_core.domain import ExtractionResult
+from bankstatements_core.services.pdf_discovery import pdf_key
 
 if TYPE_CHECKING:
     from bankstatements_core.domain.protocols.services import (
@@ -131,10 +131,13 @@ class PDFProcessingOrchestrator:
         # Process each PDF
         for idx, pdf in enumerate(pdf_files, 1):
             logger.info("Processing PDF %d of %d", idx, len(pdf_files))
+            key = pdf_key(pdf, input_dir)
 
             try:
                 result = self._extract_readable_pdf(pdf)
                 pages_read += result.page_count
+
+                self._apply_pdf_key(result, pdf, key)
 
                 # Check if should be excluded (no IBAN and no data)
                 if (
@@ -146,7 +149,7 @@ class PDFProcessingOrchestrator:
                     log_detail = "No transactions extracted"
                     excluded_files.append(
                         {
-                            "filename": pdf.name,
+                            "filename": key,
                             "path": str(pdf),
                             "reason": reason,
                             "timestamp": datetime.now().isoformat(),
@@ -163,11 +166,11 @@ class PDFProcessingOrchestrator:
 
                 # Store IBAN if found
                 if result.iban:
-                    pdf_ibans[pdf.name] = result.iban
+                    pdf_ibans[key] = result.iban
 
                 # Store card number if found
                 if result.card_number:
-                    pdf_card_numbers[pdf.name] = result.card_number
+                    pdf_card_numbers[key] = result.card_number
 
                 # Apply filters to extracted rows
                 filtered_rows = self.filter_service.apply_all_filters(
@@ -184,11 +187,11 @@ class PDFProcessingOrchestrator:
                 # PDF did not contribute to the selected year(s). Exclude it so
                 # ibans.json / cc.json reflect only PDFs with in-year data.
                 if self.year_filter_service.is_active and not filtered_rows:
-                    pdf_ibans.pop(pdf.name, None)
-                    pdf_card_numbers.pop(pdf.name, None)
+                    pdf_ibans.pop(key, None)
+                    pdf_card_numbers.pop(key, None)
                     excluded_files.append(
                         {
-                            "filename": pdf.name,
+                            "filename": key,
                             "path": str(pdf),
                             "reason": "No transactions in the configured filter year(s)",
                             "timestamp": datetime.now().isoformat(),
@@ -217,7 +220,7 @@ class PDFProcessingOrchestrator:
                     str(e),
                 )
                 self._record_failed_pdf(
-                    excluded_files, pdf, f"Failed to process PDF: {e}"
+                    excluded_files, pdf, f"Failed to process PDF: {e}", key
                 )
                 continue
             # Let unexpected errors bubble up
@@ -235,6 +238,19 @@ class PDFProcessingOrchestrator:
             self._save_excluded_files(excluded_files)
 
         return results, len(pdf_files), pages_read
+
+    @staticmethod
+    def _apply_pdf_key(result: ExtractionResult, pdf: Path, key: str) -> None:
+        """Make transaction filenames match the PDF key.
+
+        Same-named PDFs in different subfolders must stay distinguishable
+        downstream (grouping looks transactions up by filename).
+        """
+        if key == pdf.name:
+            return
+        for tx in result.transactions:
+            if tx.filename == pdf.name:
+                tx.filename = key
 
     def _extract_readable_pdf(self, pdf: Path) -> ExtractionResult:
         """Extract a PDF, treating a PDF with no readable pages as a failure.
@@ -254,12 +270,13 @@ class PDFProcessingOrchestrator:
         excluded_files: list[dict[str, Any]],
         pdf: Path,
         reason: str,
+        key: str | None = None,
     ) -> None:
         """Record an unreadable PDF in the excluded-files log and count it."""
         self.failed_pdf_count += 1
         excluded_files.append(
             {
-                "filename": pdf.name,
+                "filename": key or pdf.name,
                 "path": str(pdf),
                 "reason": reason,
                 "timestamp": datetime.now().isoformat(),
@@ -280,14 +297,7 @@ class PDFProcessingOrchestrator:
         iban_list: list[dict[str, str]] = []
         for filename, iban in pdf_ibans.items():
             masked = f"{iban[:4]}{'*' * (len(iban) - 8)}{iban[-4:]}"
-            digest = hashlib.sha256(iban.encode("utf-8")).hexdigest()
-            iban_list.append(
-                {
-                    "pdf_filename": filename,
-                    "iban_masked": masked,
-                    "iban_digest": digest,
-                }
-            )
+            iban_list.append({"pdf_filename": filename, "iban_masked": masked})
 
         self.repository.save_json_file(ibans_path, iban_list)
 
@@ -304,14 +314,7 @@ class PDFProcessingOrchestrator:
         for filename, card_number in pdf_card_numbers.items():
             cleaned = card_number.replace(" ", "")
             masked = f"{cleaned[:4]}{'*' * (len(cleaned) - 8)}{cleaned[-4:]}"
-            digest = hashlib.sha256(card_number.encode("utf-8")).hexdigest()
-            cc_list.append(
-                {
-                    "pdf_filename": filename,
-                    "card_masked": masked,
-                    "card_digest": digest,
-                }
-            )
+            cc_list.append({"pdf_filename": filename, "card_masked": masked})
 
         self.repository.save_json_file(cc_path, cc_list)
 

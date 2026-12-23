@@ -301,3 +301,129 @@ class TestStrategyBackwardCompatibility(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FORMULA_PAYLOADS = [
+    '=HYPERLINK("http://evil.example","click")',
+    "+cmd|' /C calc'!A0",
+    "-2+3",
+    "@SUM(1+1)",
+    "\t=1+1",
+    "\r=1+1",
+]
+
+
+class TestCSVFormulaInjection(unittest.TestCase):
+    """SEC-1: CSV text cells starting with formula triggers are neutralised."""
+
+    def setUp(self):
+        self.temp_dir = TemporaryDirectory()
+        self.path = Path(self.temp_dir.name) / "out.csv"
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def _write_read(self, rows):
+        import csv
+
+        CSVOutputStrategy().write(rows, self.path, ["Date", "Details", "Debit"])
+        with open(self.path, newline="", encoding="utf-8") as fh:
+            return list(csv.DictReader(fh))
+
+    def test_formula_description_prefixed_with_quote(self):
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "Details": FORMULA_PAYLOADS[0], "Debit": "1.00"}]
+        )
+        self.assertEqual(rows[0]["Details"], "'" + FORMULA_PAYLOADS[0])
+
+    def test_all_trigger_characters_prefixed(self):
+        rows = self._write_read(
+            [
+                {"Date": "01/01/2024", "Details": p, "Debit": "1.00"}
+                for p in FORMULA_PAYLOADS
+            ]
+        )
+        for payload, row in zip(FORMULA_PAYLOADS, rows, strict=True):
+            self.assertEqual(row["Details"], "'" + payload)
+
+    def test_numeric_looking_strings_unchanged(self):
+        values = ["-12.50", "+5.00", "-1,234.56", "12.50", "-.5"]
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "Details": "x", "Debit": v} for v in values]
+        )
+        self.assertEqual([r["Debit"] for r in rows], values)
+
+    def test_plain_text_unchanged(self):
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "Details": "TESCO STORES", "Debit": ""}]
+        )
+        self.assertEqual(rows[0]["Details"], "TESCO STORES")
+        self.assertEqual(rows[0]["Debit"], "")
+
+    def test_formula_in_numeric_column_is_neutralised(self):
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "Details": "x", "Debit": "=1+1"}]
+        )
+        self.assertEqual(rows[0]["Debit"], "'=1+1")
+
+
+@pytest.mark.skipif(not OPENPYXL_AVAILABLE, reason="openpyxl not installed")
+class TestExcelFormulaInjection(unittest.TestCase):
+    """SEC-1: XLSX text cells starting with '=' are stored as strings, not formulas."""
+
+    def setUp(self):
+        self.temp_dir = TemporaryDirectory()
+        self.path = Path(self.temp_dir.name) / "out.xlsx"
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_formula_text_not_stored_as_formula(self):
+        payload = '=HYPERLINK("http://evil.example","click")'
+        ExcelOutputStrategy().write(
+            [{"Date": "01/01/2024", "Details": payload, "Debit": "10.00"}],
+            self.path,
+            ["Date", "Details", "Debit"],
+        )
+        wb = openpyxl.load_workbook(self.path)
+        cell = wb["Transactions"]["B2"]
+        self.assertNotEqual(cell.data_type, "f")
+        self.assertEqual(cell.value, payload)
+        wb.close()
+
+    def test_formula_text_not_stored_as_formula_with_totals(self):
+        from bankstatements_core.services.totals_calculator import ColumnTotalsService
+
+        payload = "=1+1"
+        rows = [{"Date": "01/01/2024", "Details": payload, "Debit": "10.00"}]
+        cols = ["Date", "Details", "Debit"]
+        svc = ColumnTotalsService(["debit"])
+        totals_row = svc.format_totals_row(svc.calculate(pd.DataFrame(rows)), cols)
+        ExcelOutputStrategy().write(
+            rows,
+            self.path,
+            cols,
+            include_totals=True,
+            totals_columns=["debit"],
+            totals_row=totals_row,
+        )
+        wb = openpyxl.load_workbook(self.path)
+        self.assertNotEqual(wb["Transactions"]["B2"].data_type, "f")
+        wb.close()
+
+    def test_numeric_and_plain_cells_unchanged(self):
+        ExcelOutputStrategy().write(
+            [
+                {"Date": "01/01/2024", "Details": "-12.50", "Debit": "-12.50"},
+                {"Date": "02/01/2024", "Details": "TESCO", "Debit": "3.00"},
+            ],
+            self.path,
+            ["Date", "Details", "Debit"],
+        )
+        wb = openpyxl.load_workbook(self.path)
+        ws = wb["Transactions"]
+        self.assertEqual(ws["B2"].value, "-12.50")
+        self.assertEqual(ws["B2"].data_type, "s")
+        self.assertEqual(ws["C2"].value, -12.5)
+        self.assertEqual(ws["B3"].value, "TESCO")
+        wb.close()

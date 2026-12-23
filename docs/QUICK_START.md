@@ -68,7 +68,8 @@ Files appear in `output/`:
 
 - `bank_statements_<IBAN-last-4>.csv` (plus `.json` / `.xlsx` if requested)
 - `duplicates_<IBAN-last-4>.json`
-- `ibans.json` (bank statements) and `cc.json` (credit cards)
+- Credit cards use a `cc_` prefix: `bank_statements_cc_<card-last-4>.csv`, `duplicates_cc_<card-last-4>.json`
+- `ibans.json` (bank statements) and `cc.json` (credit cards), keyed by each PDF's path relative to `input/`
 - `excluded_files.json`: PDFs where no IBAN or card number was found on page 1
 
 ## Configuration

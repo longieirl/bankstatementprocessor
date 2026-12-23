@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,6 +23,26 @@ if TYPE_CHECKING:
     from bankstatements_core.domain.models.transaction import Transaction
 
 logger = logging.getLogger(__name__)
+
+# Leading characters that make spreadsheet apps evaluate a cell as a formula
+# (OWASP CSV injection list: = + - @ tab carriage-return).
+_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+# Plain numbers such as "-12.50", "+5", "-1,234.56": never formulas, left as is.
+_NUMERIC_TEXT = re.compile(r"^[+-]?(\d[\d,]*(\.\d+)?|\.\d+)$")
+
+
+def _neutralise_formula(value: Any) -> Any:
+    """Prefix text that a spreadsheet would evaluate as a formula with a quote.
+
+    Non-string values and number-like strings (e.g. "-12.50") are returned unchanged.
+    """
+    if (
+        isinstance(value, str)
+        and value.startswith(_FORMULA_TRIGGERS)
+        and not _NUMERIC_TEXT.match(value)
+    ):
+        return "'" + value
+    return value
 
 
 class DuplicateDetectionStrategy(ABC):
@@ -295,7 +316,7 @@ class CSVOutputStrategy(OutputFormatStrategy):
         **kwargs: Any,
     ) -> None:
         """Write DataFrame to CSV file."""
-        data.to_csv(file_path, index=False, encoding="utf-8")
+        data.map(_neutralise_formula).to_csv(file_path, index=False, encoding="utf-8")
 
     def _supports_totals(self) -> bool:
         """CSV format supports totals."""
@@ -357,6 +378,7 @@ class ExcelOutputStrategy(OutputFormatStrategy):
         with pd.ExcelWriter(file_path, engine="openpyxl") as writer:
             self._current_writer = writer
             data.to_excel(writer, sheet_name="Transactions", index=False)
+            self._force_text_cells(writer)
             self._apply_number_formatting(writer, data, column_names)
             # Keep writer open for totals if needed
 
@@ -447,6 +469,17 @@ class ExcelOutputStrategy(OutputFormatStrategy):
                 df_copy[col] = df_copy[col].apply(convert_to_numeric)
 
         return df_copy
+
+    def _force_text_cells(self, writer: pd.ExcelWriter) -> None:
+        """Store text that openpyxl inferred as a formula ("=...") as a plain string.
+
+        openpyxl sets data_type "f" for any string starting with "=". Forcing "s"
+        keeps the visible text identical but stops spreadsheet apps evaluating it.
+        """
+        for row in writer.sheets["Transactions"].iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
 
     def _apply_number_formatting(
         self, writer: pd.ExcelWriter, df: pd.DataFrame, column_names: list[str]

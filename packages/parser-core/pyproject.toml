@@ -1,6 +1,6 @@
 [project]
 name = "bankstatements-core"
-version = "0.1.10"
+version = "0.2.0"
 description = "Core PDF bank statement parsing library"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,10 +20,7 @@ classifiers = [
 
 dependencies = [
     "pdfplumber>=0.11.9",
-    "pypdf>=6.7.5",
     "pandas>=2.2.0",
-    "python-dotenv>=1.0.0",
-    "tabulate>=0.9.0",
     "openpyxl>=3.1.0",
     "cryptography>=46.0.5",
     "pillow>=13.0.0",
@@ -38,7 +35,6 @@ dev = [
     "pyright>=1.1.350",
     "types-python-dateutil>=2.8.0.0",
     "types-openpyxl>=3.1.0.0",
-    "types-tabulate>=0.9.0.0",
     "ipython>=8.0.0,<10.0.0",
     "ipdb>=0.13.0",
     "pre-commit>=3.0.0,<5.0.0",
