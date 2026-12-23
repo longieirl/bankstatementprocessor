@@ -6,14 +6,21 @@ on:
 
 jobs:
   append-committers:
-    if: github.event.pull_request.merged == true
+    if: >-
+      github.event.pull_request.merged == true &&
+      !startsWith(github.event.pull_request.head.ref, 'chore/thank-you-pr-') &&
+      github.event.pull_request.user.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Add all committers if new
+        id: committers
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -31,11 +38,49 @@ jobs:
               echo "- [@$USER](https://github.com/$USER)" >> THANKYOU.md
             fi
           done
-      - name: Commit and Push
+          if git diff --quiet -- THANKYOU.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open PR with new contributors
+        if: steps.committers.outputs.changed == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          REPO: ${{ github.repository }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add THANKYOU.md
-          git diff --quiet --staged || (git commit -m "docs: add new contributors from PR #${PR_NUMBER}" && git push)
+          set -euo pipefail
+          BRANCH="chore/thank-you-pr-${PR_NUMBER}"
+          TITLE="docs: add new contributors from PR #${PR_NUMBER}"
+
+          # 1. Create the branch from the merge commit (reuse it if a rerun already made it)
+          if gh api "repos/${REPO}/git/ref/heads/${BRANCH}" > /dev/null 2>&1; then
+            echo "Branch ${BRANCH} already exists. Reusing it."
+          else
+            gh api --method POST "repos/${REPO}/git/refs" \
+              -f "ref=refs/heads/${BRANCH}" \
+              -f "sha=${BASE_SHA}"
+          fi
+
+          # 2. Update THANKYOU.md via the contents API so GitHub signs the commit
+          BLOB_SHA=$(gh api "repos/${REPO}/contents/THANKYOU.md?ref=${BRANCH}" --jq '.sha')
+          CONTENT=$(base64 -w0 THANKYOU.md)
+          gh api --method PUT "repos/${REPO}/contents/THANKYOU.md" \
+            -f "message=${TITLE}" \
+            -f "content=${CONTENT}" \
+            -f "sha=${BLOB_SHA}" \
+            -f "branch=${BRANCH}"
+
+          # 3. Open the PR into main
+          if [ -n "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "PR for ${BRANCH} already open. Skipping create."
+          else
+            gh pr create --repo "$REPO" \
+              --base main \
+              --head "$BRANCH" \
+              --title "$TITLE" \
+              --body "Adds new contributors from merged PR #${PR_NUMBER} to THANKYOU.md."
+          fi
