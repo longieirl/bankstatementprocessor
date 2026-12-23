@@ -2,11 +2,11 @@
 # Provides convenient commands for common development tasks
 
 # Extract version from __version__.py (macOS/BSD compatible)
-VERSION ?= $(shell grep '__version__ = ' src/__version__.py 2>/dev/null | cut -d'"' -f2 || echo "dev")
+VERSION ?= $(shell grep '__version__ = ' packages/parser-core/src/bankstatements_core/__version__.py 2>/dev/null | cut -d'"' -f2 || echo "dev")
 BUILD_DATE := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 VCS_REF := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
-.PHONY: help install install-dev test test-unit test-integration coverage lint format security clean build build-free-tier build-free-tier-dry-run docker-build docker-run docker-up setup pre-commit-install pre-commit-run type-check version-bump-major version-bump-minor version-bump-patch release
+.PHONY: help install install-dev test test-unit test-integration coverage lint format security clean build build-free-tier build-free-tier-dry-run docker-build docker-build-versioned docker-run docker-up setup pre-commit-install pre-commit-run type-check version-bump-major version-bump-minor version-bump-patch release
 
 # Default target
 help:	## Show this help message
@@ -103,7 +103,7 @@ validate-config:	## Validate quality tool configuration
 	@python3 scripts/validate-quality-config.py
 
 # Docker operations
-docker-build:	## Build Docker image with version tags
+docker-build-versioned:	## Build production image tagged with version and latest
 	@echo "🐳 Building Docker image v$(VERSION)..."
 	docker build \
 		--target production \
