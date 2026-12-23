@@ -2,7 +2,7 @@
 # Core dependencies
 
 pdfplumber>=0.11.10  # PDF parsing (updated 2026-03-02)
-pypdf>=7.4.1  # PDF utilities - security patches (updated 2026-03-02)
+pypdf>=7.4.2  # PDF utilities - security patches (updated 2026-03-02)
 pandas>=3.1.2  # Data processing
 python-dotenv>=1.2.4  # Environment configuration
 tabulate>=0.10.0  # Table formatting
