@@ -313,6 +313,55 @@ class TestTemplateRegistry:
         assert default.id in ["bank1", "bank2"]
         assert default.enabled is True
 
+    @staticmethod
+    def _write_template(directory: Path, template_id: str) -> None:
+        data = {
+            "id": template_id,
+            "name": template_id,
+            "enabled": True,
+            "detection": {"iban_patterns": ["IE.*"]},
+            "extraction": {
+                "table_top_y": 300,
+                "table_bottom_y": 720,
+                "columns": {"Date": [26, 78]},
+            },
+        }
+        (directory / f"{template_id}.json").write_text(json.dumps(data))
+
+    @staticmethod
+    def _reverse_glob(monkeypatch) -> None:
+        """Simulate a filesystem that lists files in reverse name order."""
+        original_glob = Path.glob
+
+        def reversed_glob(self, pattern):
+            return iter(sorted(original_glob(self, pattern), reverse=True))
+
+        monkeypatch.setattr(Path, "glob", reversed_glob)
+
+    def test_from_directory_prefers_default_template(self, tmp_path, monkeypatch):
+        """Template with id 'default' is chosen regardless of listing order."""
+        monkeypatch.delenv("DEFAULT_TEMPLATE", raising=False)
+        for template_id in ("aib_credit_card", "default", "zbank"):
+            self._write_template(tmp_path, template_id)
+        self._reverse_glob(monkeypatch)
+
+        registry = TemplateRegistry.from_directory(tmp_path)
+
+        assert registry.get_default().id == "default"
+
+    def test_from_directory_default_is_independent_of_listing_order(
+        self, tmp_path, monkeypatch
+    ):
+        """Without a 'default' template, the first file by name is the default."""
+        monkeypatch.delenv("DEFAULT_TEMPLATE", raising=False)
+        for template_id in ("bank1", "bank2"):
+            self._write_template(tmp_path, template_id)
+        self._reverse_glob(monkeypatch)
+
+        registry = TemplateRegistry.from_directory(tmp_path)
+
+        assert registry.get_default().id == "bank1"
+
     def test_from_directory_env_var_default_template(self, tmp_path, monkeypatch):
         """Test DEFAULT_TEMPLATE environment variable sets default."""
         bank1_data = {

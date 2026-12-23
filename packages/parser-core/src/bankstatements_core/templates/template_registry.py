@@ -146,7 +146,7 @@ class TemplateRegistry:
             raise FileNotFoundError(f"Templates directory not found: {templates_path}")
 
         # Find all JSON files
-        template_files = list(templates_path.glob("*.json"))
+        template_files = sorted(templates_path.glob("*.json"))
         if not template_files:
             raise ValueError(f"No template files found in {templates_path}")
 
@@ -178,13 +178,16 @@ class TemplateRegistry:
             default_id = None
 
         if not default_id:
-            # Use first enabled template as default
-            enabled_templates = [t for t in all_templates.values() if t.enabled]
-            default_id = (
-                enabled_templates[0].id
-                if enabled_templates
-                else next(iter(all_templates.keys()))
-            )
+            # Use first enabled template as default, prioritizing "default" if it exists
+            if "default" in all_templates and all_templates["default"].enabled:
+                default_id = "default"
+            else:
+                enabled_templates = [t for t in all_templates.values() if t.enabled]
+                default_id = (
+                    enabled_templates[0].id
+                    if enabled_templates
+                    else next(iter(all_templates.keys()))
+                )
 
         logger.info(
             "Loaded %s templates: %s (default: %s)",
@@ -233,7 +236,7 @@ class TemplateRegistry:
                 continue
 
             # Find all JSON files
-            template_files = list(templates_path.glob("*.json"))
+            template_files = sorted(templates_path.glob("*.json"))
             if not template_files:
                 logger.info("No template files found in %s", templates_path)
                 continue

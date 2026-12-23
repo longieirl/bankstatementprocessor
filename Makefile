@@ -131,7 +131,7 @@ docker-push:	## Push Docker images to GHCR
 
 docker-test:	## Test Docker image functionality
 	@echo "🐳 Testing Docker image..."
-	docker run --rm bankstatementsprocessor:latest python -c "from bankstatements_core.__version__ import __version__; print(__version__)"
+	docker run --rm --entrypoint python bankstatementsprocessor:latest -c "from bankstatements_core.__version__ import __version__; print(__version__)"
 
 docker-clean:	## Clean up Docker images and containers
 	@echo "🐳 Cleaning Docker resources..."
@@ -361,7 +361,7 @@ show-retention-status:	## Show data retention status
 	@python3 -c "from src.services.data_retention import DataRetentionService; from src.app import AppConfig; config = AppConfig.from_env(); service = DataRetentionService(config.data_retention_days, config.output_dir); files = service.find_expired_files(); print(f'Retention period: {config.data_retention_days} days'); print(f'Expired files: {len(files)}')"
 
 # Docker build modes
-.PHONY: docker-local docker-remote docker-build docker-pull docker-integration
+.PHONY: docker-local docker-remote docker-build docker-pull docker-integration docker-validate
 
 docker-local: ## Build and run from local code
 	@echo "🔨 Building from local code..."
@@ -401,3 +401,17 @@ docker-integration: ## Run Docker integration test against input/ — compares o
 docker-pull: ## Pull remote image without running
 	@cp .env.remote .env
 	docker-compose pull
+
+docker-validate: ## Run unit tests in Docker, then build and run the local image against input/
+	@echo "🧪 Running unit tests in Docker..."
+	docker run --rm --user 1000:1000 -e HOME=/tmp -v "$$(pwd)/packages":/src/packages:ro -v "$$(pwd)/templates":/src/templates:ro python:3.15-slim sh -c '\
+	  cp -r /src /tmp/repo && cd /tmp/repo && \
+	  pip install -q --user --no-warn-script-location -e "packages/parser-core[dev,test]" -e "packages/parser-cli[test]" && \
+	  python -m pytest packages/parser-core/tests/ -n auto --cov=bankstatements_core --cov-fail-under=91 && \
+	  python -m pytest packages/parser-cli/tests/'
+	@$(MAKE) docker-build-versioned
+	@$(MAKE) docker-test
+	@cp .env.local .env
+	docker-compose down
+	docker-compose up --build --abort-on-container-exit
+	@echo "✅ Docker validation complete, check output/"
