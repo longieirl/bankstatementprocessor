@@ -432,6 +432,64 @@ class TestColumnAliasesNormalisation:
         assert "statement_year" not in row
 
 
+class TestStatementYearRollover:
+    """Rows dated well before a due month in January belong to the previous year."""
+
+    def _process(self, date, statement_year, due_month):
+        proc = RowPostProcessor(
+            columns=TEST_COLUMNS,
+            row_classifier=_make_classifier("transaction"),
+            template=None,
+            filename_date="",
+            filename="statement.pdf",
+            statement_year=statement_year,
+            statement_due_month=due_month,
+        )
+        row = {
+            "Date": date,
+            "Details": "Purchase",
+            "Debit €": "",
+            "Credit €": "",
+            "Balance €": "",
+        }
+        proc.process(row, "")
+        return row
+
+    def test_december_row_on_january_statement_gets_previous_year(self):
+        row = self._process("15 Dec", 2026, 1)
+        assert row["statement_year"] == "2025"
+
+    def test_november_row_on_january_statement_gets_previous_year(self):
+        row = self._process("20 Nov", 2026, 1)
+        assert row["statement_year"] == "2025"
+
+    def test_january_row_on_january_statement_keeps_year(self):
+        row = self._process("3 Jan", 2026, 1)
+        assert row["statement_year"] == "2026"
+
+    def test_december_row_on_february_statement_gets_previous_year(self):
+        # Dec is 10 months after Feb in the same year, so it must be last year
+        row = self._process("28 Dec", 2026, 2)
+        assert row["statement_year"] == "2025"
+
+    def test_row_month_within_tolerance_after_due_month_keeps_year(self):
+        # Row dated 2 months after the due month is tolerated (no rollover)
+        row = self._process("5 Mar", 2026, 1)
+        assert row["statement_year"] == "2026"
+
+    def test_same_year_rows_unaffected(self):
+        row = self._process("3 Feb", 2026, 3)
+        assert row["statement_year"] == "2026"
+
+    def test_explicit_year_dates_not_rolled_back(self):
+        row = self._process("15 Dec 2025", 2026, 1)
+        assert row["statement_year"] == "2026"
+
+    def test_no_due_month_leaves_year_unchanged(self):
+        row = self._process("15 Dec", 2026, None)
+        assert row["statement_year"] == "2026"
+
+
 class TestCRAmountRerouting:
     """Tests for CR-suffix rerouting in RowPostProcessor (issue #131)."""
 

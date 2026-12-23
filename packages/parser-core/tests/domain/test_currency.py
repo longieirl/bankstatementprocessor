@@ -67,6 +67,13 @@ class TestToFloat:
         assert to_float("abc123") is None
         assert to_float("€€€") is None
 
+    @pytest.mark.parametrize(
+        "value", ["NaN", "nan", "Infinity", "-Infinity", "inf", "€NaN", "(Infinity)"]
+    )
+    def test_non_finite_returns_none(self, value):
+        """NaN/Infinity are not valid amounts and are treated as unparseable."""
+        assert to_float(value) is None
+
 
 class TestFormatCurrency:
     """Test the format_currency function."""

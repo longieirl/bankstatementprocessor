@@ -22,6 +22,14 @@ logger = logging.getLogger(__name__)
 
 _date_parser_service = DateParserService()
 
+
+def _tx_date(tx: Transaction) -> datetime:
+    """Parse a transaction date, using its statement_year hint for yearless dates."""
+    return _date_parser_service.parse_transaction_date_with_statement_year(
+        tx.date, tx.additional_fields
+    )
+
+
 # Credit-card descriptions carry a unique per-transaction authorisation
 # reference ("... Ref: 7427988..."). Everything from "Ref:" onward is volatile
 # and must be removed before grouping, or the same vendor never groups.
@@ -289,7 +297,7 @@ class ExpenseAnalysisService:
         try:
             txs_sorted = sorted(
                 txs,
-                key=lambda t: _date_parser_service.parse_transaction_date(t.date),
+                key=_tx_date,
             )
         except (ValueError, TypeError) as e:
             logger.warning("Failed to sort transactions for %s: %s", description, e)
@@ -327,10 +335,8 @@ class ExpenseAnalysisService:
         intervals = []
         for i in range(1, len(txs_sorted)):
             try:
-                date1 = _date_parser_service.parse_transaction_date(
-                    txs_sorted[i - 1].date
-                )
-                date2 = _date_parser_service.parse_transaction_date(txs_sorted[i].date)
+                date1 = _tx_date(txs_sorted[i - 1])
+                date2 = _tx_date(txs_sorted[i])
                 delta = (date2 - date1).days
                 if delta > 0:
                     intervals.append(delta)
@@ -358,7 +364,7 @@ class ExpenseAnalysisService:
         confidence = _compute_confidence(
             intervals, amount_floats, avg_interval, float(avg_amount)
         )
-        last_date = _date_parser_service.parse_transaction_date(txs_sorted[-1].date)
+        last_date = _tx_date(txs_sorted[-1])
         next_expected = (last_date + timedelta(days=round(avg_interval))).strftime(
             "%d %b %Y"
         )
@@ -460,7 +466,7 @@ class ExpenseAnalysisService:
             try:
                 txs_sorted = sorted(
                     txs,
-                    key=lambda t: _date_parser_service.parse_transaction_date(t.date),
+                    key=_tx_date,
                 )
             except (ValueError, TypeError) as e:
                 logger.warning("Failed to sort transactions for %s: %s", description, e)
@@ -649,11 +655,11 @@ class ExpenseAnalysisService:
         """
         try:
             if tx.is_debit() and tx.debit:
-                amount_str = self._clean_amount_string(tx.debit)
-                return abs(Decimal(amount_str))
+                amount = abs(Decimal(self._clean_amount_string(tx.debit)))
+                return amount if amount.is_finite() else None
             if tx.is_credit() and tx.credit:
-                amount_str = self._clean_amount_string(tx.credit)
-                return abs(Decimal(amount_str))
+                amount = abs(Decimal(self._clean_amount_string(tx.credit)))
+                return amount if amount.is_finite() else None
         except (InvalidOperation, ValueError, AttributeError):
             return None
         return None

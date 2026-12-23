@@ -238,6 +238,9 @@ class ServiceRegistry:
     def get_duplicate_detector(self) -> IDuplicateDetector:
         return self._duplicate_detector
 
+    def set_duplicate_detector(self, duplicate_detector: IDuplicateDetector) -> None:
+        self._duplicate_detector = duplicate_detector
+
     def get_sorting_service(self) -> ITransactionSorting:
         return self._sorting_service
 

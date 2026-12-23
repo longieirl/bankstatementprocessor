@@ -164,3 +164,40 @@ class TestExtractStatementYear:
     def test_payment_due_date_with_extra_whitespace(self):
         page = self._make_full_page("Payment Due Date:  18 Feb 2026")
         assert self._analyser().extract_statement_year(page) == 2026
+
+
+class TestExtractStatementDueMonth:
+    """Tests for PageHeaderAnalyser.extract_statement_due_month."""
+
+    def _analyser(self) -> PageHeaderAnalyser:
+        return PageHeaderAnalyser(Mock())
+
+    def _page(self, text):
+        page = Mock()
+        page.extract_text.return_value = text
+        return page
+
+    def test_payment_due_abbreviated_month(self):
+        page = self._page("Payment Due  3 Jan 2026\nBalance: 0.00")
+        assert self._analyser().extract_statement_due_month(page) == 1
+
+    def test_payment_due_date_full_month_with_ordinal(self):
+        page = self._page("Total Minimum Payment Due 17th April, 2026")
+        assert self._analyser().extract_statement_due_month(page) == 4
+
+    def test_sept_abbreviation(self):
+        page = self._page("Payment Due Date: 20 Sept 2026")
+        assert self._analyser().extract_statement_due_month(page) == 9
+
+    def test_returns_none_when_no_payment_due(self):
+        page = self._page("Statement Date: 01 Feb 2026")
+        assert self._analyser().extract_statement_due_month(page) is None
+
+    def test_returns_none_for_unknown_month_word(self):
+        page = self._page("Payment Due 3 Foo 2026")
+        assert self._analyser().extract_statement_due_month(page) is None
+
+    def test_returns_none_on_page_exception(self):
+        page = Mock()
+        page.extract_text.side_effect = AttributeError("no text")
+        assert self._analyser().extract_statement_due_month(page) is None

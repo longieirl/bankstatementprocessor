@@ -119,7 +119,9 @@ class MonthlySummaryService:
 
         for tx, tx_dict in zip(transactions, original_dicts, strict=False):
             # Use domain object's date field (type-safe)
-            date_obj = _date_parser_service.parse_transaction_date(tx.date)
+            date_obj = _date_parser_service.parse_transaction_date_with_statement_year(
+                tx.date, tx.additional_fields
+            )
 
             # Format as YYYY-MM for grouping
             month_key = (
@@ -163,7 +165,8 @@ class MonthlySummaryService:
         try:
             cleaned = strip_currency_symbols(amount_str).strip()
             if cleaned:
-                return Decimal(cleaned)
+                value = Decimal(cleaned)
+                return value if value.is_finite() else None
         except (ValueError, TypeError, ArithmeticError):
             return None
         return None

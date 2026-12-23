@@ -180,6 +180,35 @@ class TestTransactionAmounts:
         amount = tx.get_amount()
         assert amount is None
 
+    def test_get_amount_non_finite_returns_none(self):
+        """get_amount() treats NaN/Infinity like other unparseable amounts."""
+        for value in ["NaN", "Infinity", "-Infinity"]:
+            for kwargs in (
+                {"debit": value, "credit": None},
+                {"debit": None, "credit": value},
+            ):
+                tx = Transaction(
+                    date="01/12/2023",
+                    details="Bad",
+                    balance="100.00",
+                    filename="test.pdf",
+                    **kwargs,
+                )
+                assert tx.get_amount() is None
+
+    def test_get_balance_non_finite_returns_none(self):
+        """get_balance() treats NaN/Infinity as unparseable."""
+        for value in ["NaN", "Infinity"]:
+            tx = Transaction(
+                date="01/12/2023",
+                details="Bad",
+                debit="1.00",
+                credit=None,
+                balance=value,
+                filename="test.pdf",
+            )
+            assert tx.get_balance() is None
+
     def test_get_amount_no_amount_returns_none(self):
         """Test get_amount() returns None when no amount present."""
         tx = Transaction(

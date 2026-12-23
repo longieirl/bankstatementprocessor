@@ -229,3 +229,73 @@ class TestYearFilterInOrchestrator(unittest.TestCase):
         results, _, _ = orch.process_all_pdfs(Path("/tmp"))
         self.assertEqual(len(results), 1)
         self.assertEqual(len(results[0].transactions), 2)
+
+
+class TestFailedPDFsRecorded(unittest.TestCase):
+    """Unreadable and 0-page PDFs must be recorded, not silently dropped."""
+
+    def _excluded_entries(self, orch):
+        for call in orch.repository.save_json_file.call_args_list:
+            _, payload = call[0]
+            if isinstance(payload, dict) and "excluded_files" in payload:
+                return payload["excluded_files"]
+        return []
+
+    def _run(self, side_effect=None, return_value=None):
+        orch = _make_orchestrator()
+        orch.pdf_discovery.discover_pdfs = MagicMock(
+            return_value=[Path("/tmp/bad.pdf")]
+        )
+        orch.extraction_orchestrator.extract_from_pdf = MagicMock(
+            side_effect=side_effect, return_value=return_value
+        )
+        results, pdf_count, pages_read = orch.process_all_pdfs(Path("/tmp"))
+        return orch, results, pdf_count, pages_read
+
+    def test_pdf_raising_oserror_is_recorded_in_excluded_files(self):
+        orch, results, pdf_count, _ = self._run(
+            side_effect=OSError("Failed to open PDF /tmp/bad.pdf")
+        )
+        entries = self._excluded_entries(orch)
+        self.assertEqual(results, [])
+        self.assertEqual(pdf_count, 1)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["filename"], "bad.pdf")
+        self.assertEqual(entries[0]["path"], "/tmp/bad.pdf")
+        self.assertIn("Failed to open PDF", entries[0]["reason"])
+        self.assertEqual(entries[0]["pages"], 0)
+        self.assertIn("timestamp", entries[0])
+        self.assertEqual(orch.failed_pdf_count, 1)
+
+    def test_zero_page_pdf_is_recorded_and_not_a_result(self):
+        orch, results, _, _ = self._run(
+            return_value=ExtractionResult(
+                transactions=[],
+                page_count=0,
+                iban=None,
+                source_file=Path("/tmp/bad.pdf"),
+            )
+        )
+        entries = self._excluded_entries(orch)
+        self.assertEqual(results, [])
+        self.assertEqual(len(entries), 1)
+        self.assertIn("0 pages", entries[0]["reason"])
+        self.assertEqual(orch.failed_pdf_count, 1)
+
+    def test_no_transactions_exclusion_is_not_counted_as_failure(self):
+        orch, _, _, _ = self._run(
+            return_value=ExtractionResult(
+                transactions=[],
+                page_count=2,
+                iban=None,
+                source_file=Path("/tmp/bad.pdf"),
+            )
+        )
+        self.assertEqual(len(self._excluded_entries(orch)), 1)
+        self.assertEqual(orch.failed_pdf_count, 0)
+
+    def test_failed_count_resets_between_runs(self):
+        orch, _, _, _ = self._run(side_effect=OSError("boom"))
+        self.assertEqual(orch.failed_pdf_count, 1)
+        orch.process_all_pdfs(Path("/tmp"))
+        self.assertEqual(orch.failed_pdf_count, 1)

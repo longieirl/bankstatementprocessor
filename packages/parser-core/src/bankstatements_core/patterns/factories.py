@@ -102,6 +102,7 @@ class ProcessorFactory:
                 totals_columns=config.totals_columns,
                 generate_monthly_summary=config.generate_monthly_summary,
                 generate_expense_analysis=config.generate_expense_analysis,
+                recurring_intelligence=config.recurring_intelligence,
                 filter_year_range=config.filter_year_range,
             ),
             output=OutputConfig(

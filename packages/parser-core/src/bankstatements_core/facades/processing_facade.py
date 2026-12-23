@@ -147,6 +147,19 @@ class BankStatementProcessingFacade:
 
         return summary
 
+    @staticmethod
+    def _exit_code_for_summary(summary: dict[str, Any]) -> int:
+        """Return 5 only when every PDF failed, otherwise 0.
+
+        Fails when nothing was extracted and at least one PDF could not be
+        read. Partial success stays exit 0.
+        """
+        failed = summary.get("pdfs_failed", 0)
+        if summary.get("pdfs_extracted", 1) == 0 and failed:
+            logger.error("All %d PDF(s) failed to process", failed)
+            return 5
+        return 0
+
     def process_with_error_handling(self) -> int:
         """
         Process all files with comprehensive error handling.
@@ -160,6 +173,7 @@ class BankStatementProcessingFacade:
                 2 - File not found error
                 3 - Permission error
                 4 - Unexpected error
+                5 - Every PDF failed to process (none extracted)
                 130 - User interrupt (Ctrl+C)
         """
         try:
@@ -167,7 +181,8 @@ class BankStatementProcessingFacade:
             from bankstatements_core.utils import log_summary  # noqa: PLC0415
 
             log_summary(summary)
-            return 0
+
+            return self._exit_code_for_summary(summary)
 
         except ConfigurationError as e:
             logger.error("Configuration error: %s", e)

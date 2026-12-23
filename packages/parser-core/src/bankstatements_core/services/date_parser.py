@@ -124,6 +124,30 @@ class DateParserService:
         )
         return self.EPOCH_DATE
 
+    def parse_transaction_date_with_statement_year(
+        self, date_str: str, additional_fields: dict[str, str]
+    ) -> datetime:
+        """Parse a transaction date using the row's statement_year as hint_year.
+
+        Reads the "statement_year" entry of a transaction's additional_fields
+        (stamped on CC rows from the statement's Payment Due date) and passes
+        it as hint_year so yearless dates such as "3 Feb" resolve correctly.
+        A missing or non-integer statement_year behaves as no hint.
+
+        Args:
+            date_str: Date string from the transaction
+            additional_fields: Transaction additional_fields dict
+
+        Returns:
+            datetime object, or epoch (1970-01-01) if unparseable
+        """
+        hint_year: int | None = None
+        raw = additional_fields.get("statement_year")
+        if raw is not None:
+            with contextlib.suppress(ValueError):
+                hint_year = int(raw)
+        return self.parse_transaction_date(date_str, hint_year=hint_year)
+
     def try_resolve_year(
         self, date_str: str, hint_year: int | None = None
     ) -> int | None:
@@ -287,13 +311,18 @@ class DateParserService:
             return None
 
         for fmt in self.YEARLESS_DATE_FORMATS:
-            # Append a fixed year so strptime never parses a year-free date
-            # (avoids Python 3.15 deprecation of yearless strptime).
-            augmented = f"{date_str} 1900"
+            # Append a fixed leap year so strptime never parses a year-free date
+            # (avoids Python 3.15 deprecation of yearless strptime) and "29 Feb"
+            # is accepted before the real hint year is substituted.
+            augmented = f"{date_str} 2000"
             augmented_fmt = f"{fmt} %Y"
             parsed = self._try_parse_date_format(augmented, augmented_fmt)
             if parsed is not None:
-                return parsed.replace(year=hint_year)
+                try:
+                    return parsed.replace(year=hint_year)
+                except ValueError:
+                    # e.g. 29 Feb with a non-leap hint year
+                    return None
 
         return None
 

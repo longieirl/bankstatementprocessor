@@ -88,6 +88,8 @@ class PDFProcessingOrchestrator:
         self.column_names = column_names
         self.output_dir = output_dir
         self.repository = repository
+        # Number of PDFs that could not be read in the last process_all_pdfs run
+        self.failed_pdf_count = 0
         # Initialize services with provided instances or create defaults
         self.pdf_discovery = pdf_discovery or PDFDiscoveryService()
         self.extraction_orchestrator = (
@@ -124,13 +126,14 @@ class PDFProcessingOrchestrator:
         pdf_ibans: dict[str, str] = {}
         pdf_card_numbers: dict[str, str] = {}
         excluded_files: list[dict[str, Any]] = []
+        self.failed_pdf_count = 0
 
         # Process each PDF
         for idx, pdf in enumerate(pdf_files, 1):
             logger.info("Processing PDF %d of %d", idx, len(pdf_files))
 
             try:
-                result = self.extraction_orchestrator.extract_from_pdf(pdf)
+                result = self._extract_readable_pdf(pdf)
                 pages_read += result.page_count
 
                 # Check if should be excluded (no IBAN and no data)
@@ -213,6 +216,9 @@ class PDFProcessingOrchestrator:
                     idx,
                     str(e),
                 )
+                self._record_failed_pdf(
+                    excluded_files, pdf, f"Failed to process PDF: {e}"
+                )
                 continue
             # Let unexpected errors bubble up
 
@@ -229,6 +235,37 @@ class PDFProcessingOrchestrator:
             self._save_excluded_files(excluded_files)
 
         return results, len(pdf_files), pages_read
+
+    def _extract_readable_pdf(self, pdf: Path) -> ExtractionResult:
+        """Extract a PDF, treating a PDF with no readable pages as a failure.
+
+        A truncated or corrupt PDF can open successfully yet expose 0 pages.
+
+        Raises:
+            ValueError: If the PDF has 0 readable pages
+        """
+        result = self.extraction_orchestrator.extract_from_pdf(pdf)
+        if result.page_count == 0:
+            raise ValueError("Could not be read - 0 pages")
+        return result
+
+    def _record_failed_pdf(
+        self,
+        excluded_files: list[dict[str, Any]],
+        pdf: Path,
+        reason: str,
+    ) -> None:
+        """Record an unreadable PDF in the excluded-files log and count it."""
+        self.failed_pdf_count += 1
+        excluded_files.append(
+            {
+                "filename": pdf.name,
+                "path": str(pdf),
+                "reason": reason,
+                "timestamp": datetime.now().isoformat(),
+                "pages": 0,
+            }
+        )
 
     def _save_ibans(self, pdf_ibans: dict[str, str]) -> None:
         """Save extracted IBANs to JSON file.

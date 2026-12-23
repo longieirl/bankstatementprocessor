@@ -95,10 +95,12 @@ class Transaction:
             if self.is_debit():
                 # Clean amount string (remove currency symbols, spaces)
                 amount_str = self._clean_amount_string(self.debit)  # type: ignore
-                return -Decimal(amount_str)
+                amount = -Decimal(amount_str)
+                return amount if amount.is_finite() else None
             if self.is_credit():
                 amount_str = self._clean_amount_string(self.credit)  # type: ignore
-                return Decimal(amount_str)
+                amount = Decimal(amount_str)
+                return amount if amount.is_finite() else None
         except (InvalidOperation, ValueError, AttributeError):
             return None
         return None
@@ -114,7 +116,8 @@ class Transaction:
 
         try:
             balance_str = self._clean_amount_string(self.balance)
-            return Decimal(balance_str)
+            balance = Decimal(balance_str)
+            return balance if balance.is_finite() else None
         except (InvalidOperation, ValueError, AttributeError):
             return None
 

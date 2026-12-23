@@ -113,6 +113,30 @@ class TestParseTransactionDateWithHintYear:
         assert "Unable to parse date '3 Feb'" in caplog.text
 
 
+class TestYearlessLeapDay:
+    """29 Feb must resolve against the hint year, not a non-leap placeholder."""
+
+    def test_parse_yearless_leap_day_with_leap_hint(self, service):
+        assert service._parse_yearless_date("29 Feb", 2024) == datetime(2024, 2, 29)
+
+    def test_parse_yearless_full_month_leap_day(self, service):
+        assert service._parse_yearless_date("29 February", 2024) == datetime(
+            2024, 2, 29
+        )
+
+    def test_parse_transaction_date_leap_day_with_hint(self, service):
+        assert service.parse_transaction_date("29 Feb", hint_year=2024) == datetime(
+            2024, 2, 29
+        )
+
+    def test_try_resolve_year_leap_day_with_hint(self, service):
+        assert service.try_resolve_year("29 Feb", hint_year=2024) == 2024
+
+    def test_leap_day_with_non_leap_hint_is_unparseable(self, service):
+        assert service._parse_yearless_date("29 Feb", 2025) is None
+        assert service.try_resolve_year("29 Feb", hint_year=2025) is None
+
+
 class TestYearlessDateFormats:
     """Verify YEARLESS_DATE_FORMATS constant is correctly defined."""
 

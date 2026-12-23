@@ -37,6 +37,18 @@ def strip_currency_symbols(value: str) -> str:
     return re.sub(r"(?i)(dr|cr)$", "", cleaned)
 
 
+def _finite_decimal(value: str) -> Decimal:
+    """Parse value as Decimal, rejecting NaN and Infinity.
+
+    Raises:
+        InvalidOperation: If value is not a number or is not finite
+    """
+    decimal_value = Decimal(value)
+    if not decimal_value.is_finite():
+        raise InvalidOperation(f"Non-finite value: {value}")
+    return decimal_value
+
+
 def to_float(
     value: str | None,
     allow_negative: bool = True,
@@ -104,8 +116,7 @@ def to_float(
             return None
 
         # Convert to float using Decimal for better precision
-        decimal_value = Decimal(value)
-        float_value = float(decimal_value)
+        float_value = float(_finite_decimal(value))
 
         # Apply negativity
         if is_negative:

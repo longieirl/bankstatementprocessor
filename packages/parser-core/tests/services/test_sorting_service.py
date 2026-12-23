@@ -231,6 +231,16 @@ class TestChronologicalSortingWithYearlessDates:
         assert sorted_txns[1].details == "Later"  # 18 Feb
         assert sorted_txns[2].details == "Latest"  # 25 Feb
 
+    def test_yearless_leap_day_sorts_by_real_date(self):
+        strategy = ChronologicalSortingStrategy()
+        transactions = [
+            _tx_with_year("1 Mar", "After", 2024),
+            _tx_with_year("29 Feb", "Leap", 2024),
+            _tx_with_year("28 Feb", "Before", 2024),
+        ]
+        sorted_txns = strategy.sort(transactions)
+        assert [t.details for t in sorted_txns] == ["Before", "Leap", "After"]
+
     def test_yearless_dates_fall_to_epoch_without_year(self):
         strategy = ChronologicalSortingStrategy()
         transactions = [

@@ -286,6 +286,9 @@ class BankStatementProcessor:
             strategy: DuplicateDetectionStrategy instance
         """
         self._duplicate_strategy = strategy
+        # Rebuild the live detector(s): processing uses these, not the attribute
+        self._duplicate_service = DuplicateDetectionService(strategy)
+        self._registry.set_duplicate_detector(self._duplicate_service)
 
     def _detect_duplicates(
         self, all_rows: list[Transaction]
@@ -474,6 +477,7 @@ class BankStatementProcessor:
             total_unique,
             total_duplicates,
             all_output_paths,
+            pdfs_failed=self._pdf_orchestrator.failed_pdf_count,
         )
 
     def _exclude_unknown_iban_group(
