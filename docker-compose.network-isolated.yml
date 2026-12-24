@@ -24,7 +24,6 @@ services:
         VCS_REF: ${VCS_REF:-}
     pull_policy: ${PULL_POLICY:-build}
     container_name: bank-statement-processor-isolated
-    platform: linux/arm64
 
     # ========================================================================
     # SECURITY: Network Isolation (GDPR Compliance)
