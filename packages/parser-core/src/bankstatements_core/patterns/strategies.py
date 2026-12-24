@@ -343,8 +343,9 @@ class JSONOutputStrategy(OutputFormatStrategy):
     ) -> list[dict]:
         """Prepare data as list for JSON output.
 
-        extraction_warnings is carried as a JSON string so CSV and Excel can
-        hold it in one cell; JSON output decodes it into a real list.
+        extraction_warnings is carried on each row as a JSON string; JSON
+        output decodes it into a real list. CSV and Excel only write the
+        template columns, so they omit it.
         """
         prepared = []
         for row in transactions:
