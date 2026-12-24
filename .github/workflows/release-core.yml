@@ -1,6 +1,8 @@
 # PyPI publish workflow for bankstatements-core
 #
-# Trigger: push of a tag matching core-v*.*.*  (e.g. core-v0.1.0)
+# Trigger: push of a tag matching v*.*.* (full release, e.g. v0.1.0) or
+# core-v*.*.* (core-only release, e.g. core-v0.1.0). Push one or the other
+# for a given version, not both: PyPI rejects a second upload of the same version.
 #
 # Uses PyPI Trusted Publisher (OIDC) — no API token stored in secrets.
 # Before first use, configure a Trusted Publisher on PyPI:
@@ -11,13 +13,15 @@
 #   Environment: pypi
 #
 # Tag convention:
-#   git tag core-v0.1.0 && git push origin core-v0.1.0
+#   git tag -s v0.1.0 && git push origin v0.1.0            # core + Docker release
+#   git tag -s core-v0.1.0 && git push origin core-v0.1.0  # core only
 
 name: Publish bankstatements-core to PyPI
 
 on:
   push:
     tags:
+      - 'v*.*.*'
       - 'core-v*.*.*'
 
 permissions:
@@ -45,7 +49,8 @@ jobs:
         GH_REF_NAME: ${{ github.ref_name }}
       run: |
         TAG="${GH_REF_NAME}"                       # e.g. core-v0.1.0
-        TAG_VERSION="${TAG#core-v}"                # strip prefix → 0.1.0
+        TAG_VERSION="${TAG#core-v}"                # strip core-v prefix
+        TAG_VERSION="${TAG_VERSION#v}"             # strip v prefix → 0.1.0
 
         TOML_VERSION=$(grep '^version = ' pyproject.toml | head -1 | cut -d'"' -f2)
         CODE_VERSION=$(grep '__version__ = ' src/bankstatements_core/__version__.py | cut -d'"' -f2)
