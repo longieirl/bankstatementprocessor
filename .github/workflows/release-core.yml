@@ -102,11 +102,45 @@ jobs:
         path: packages/parser-core/dist/
         retention-days: 7
 
+  # On a v* tag the Docker release (release.yml) runs in parallel. Wait for it to
+  # succeed so a failed Trivy gate cannot leave a PyPI-only partial release.
+  # Skipped on core-v* tags, which do not trigger release.yml.
+  docker-gate:
+    name: Wait for Docker release gate
+    if: startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: validate
+    permissions:
+      actions: read
+
+    steps:
+    - name: Wait for release.yml run on this commit
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPOSITORY: ${{ github.repository }}
+        GH_SHA: ${{ github.sha }}
+      run: |
+        for _ in $(seq 1 115); do
+          RUN=$(gh api "repos/${GH_REPOSITORY}/actions/workflows/release.yml/runs?head_sha=${GH_SHA}&event=push" \
+            --jq '.workflow_runs[0] // empty | "\(.status) \(.conclusion)"')
+          echo "release.yml: ${RUN:-not started}"
+          case "${RUN}" in
+            "completed success") exit 0 ;;
+            completed*) echo "ERROR: Docker release did not succeed, not publishing to PyPI"; exit 1 ;;
+          esac
+          sleep 30
+        done
+        echo "ERROR: timed out waiting for Docker release"
+        exit 1
+
   publish:
     name: Publish to PyPI
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [ validate, build ]
+    needs: [ validate, build, docker-gate ]
+    # docker-gate is skipped on core-v* tags; treat skipped as pass.
+    if: ${{ !cancelled() && needs.validate.result == 'success' && needs.build.result == 'success' && (needs.docker-gate.result == 'success' || needs.docker-gate.result == 'skipped') }}
     environment: pypi   # must match the Trusted Publisher environment name on PyPI
 
     steps:
