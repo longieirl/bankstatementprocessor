@@ -411,7 +411,6 @@ docker-validate: ## Run unit tests in Docker, then build and run the local image
 	  python -m pytest packages/parser-cli/tests/'
 	@$(MAKE) docker-build-versioned
 	@$(MAKE) docker-test
-	@cp .env.local .env
-	docker-compose down
-	docker-compose up --build --abort-on-container-exit
+	docker-compose --env-file .env.local down
+	docker-compose --env-file .env.local up --build --abort-on-container-exit
 	@echo "✅ Docker validation complete, check output/"

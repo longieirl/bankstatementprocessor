@@ -129,9 +129,36 @@ jobs:
           name: release-vulnerability-report
           path: release-trivy-report.json
 
+      # Build and scan linux/arm64 separately (load: true accepts one platform at a
+      # time) so both published architectures pass the Trivy gate before any push.
+      - name: Build arm64 Docker image for scanning (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: production
+          platforms: linux/arm64
+          load: true
+          push: false
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            BUILD_DATE=${{ steps.meta.outputs.build_date }}
+            VCS_REF=${{ steps.meta.outputs.vcs_ref }}
+          tags: |
+            ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}-arm64-scan
+          cache-from: type=gha
+
+      - name: Run Trivy vulnerability scanner on arm64 release
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: 'ghcr.io/longieirl/bankstatements:${{ steps.meta.outputs.version }}-arm64-scan'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: true
+
       # Runs only if every step above succeeded (default success() condition), i.e.
-      # the Trivy gate passed. Layers come from the builder's local cache populated by
-      # the scan build; only the arm64 platform is built fresh.
+      # both Trivy gates passed. Layers for both platforms come from the builder's
+      # local cache populated by the scan builds.
       - name: Push Docker image
         uses: docker/build-push-action@v7
         with:
