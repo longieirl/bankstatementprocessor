@@ -24,18 +24,10 @@ on:
       - '**.jpeg'
       - '**.gif'
       - '**.svg'
+  # No paths-ignore on pull_request: this workflow must always report the
+  # required "CI Pass" check. The changes job skips code jobs for docs-only PRs.
   pull_request:
     branches: [ main, develop ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - '**.png'
-      - '**.jpg'
-      - '**.jpeg'
-      - '**.gif'
-      - '**.svg'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -482,8 +474,8 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Summary gate — required status check for branch protection
-  # Always runs so docs-only PRs (which skip the workflow) are handled by
-  # ci-docs.yml instead. When code jobs run, this aggregates their result.
+  # Always runs. For docs-only PRs every code job is skipped and this passes.
+  # When code jobs run, this aggregates their result.
   # ---------------------------------------------------------------------------
   ci-pass:
     name: CI Pass

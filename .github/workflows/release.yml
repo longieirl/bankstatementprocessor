@@ -17,7 +17,7 @@ jobs:
       version: ${{ steps.get-version.outputs.version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Get version from tag
         id: get-version
@@ -55,13 +55,13 @@ jobs:
     needs: validate-version
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5  # v4.1.0
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -90,7 +90,7 @@ jobs:
       # multi-platform result into the runner's classic Docker image store, so only
       # linux/amd64 (the runner's native arch) is built and scanned here.
       - name: Build Docker image for scanning (not pushed)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf  # v7.2.0
         with:
           context: .
           target: production  # Build production stage only (excludes dev dependencies)
@@ -123,7 +123,7 @@ jobs:
           output: 'release-trivy-report.json'
 
       - name: Upload release vulnerability report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         if: always()
         with:
           name: release-vulnerability-report
@@ -132,7 +132,7 @@ jobs:
       # Build and scan linux/arm64 separately (load: true accepts one platform at a
       # time) so both published architectures pass the Trivy gate before any push.
       - name: Build arm64 Docker image for scanning (not pushed)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf  # v7.2.0
         with:
           context: .
           target: production
@@ -160,7 +160,7 @@ jobs:
       # both Trivy gates passed. Layers for both platforms come from the builder's
       # local cache populated by the scan builds.
       - name: Push Docker image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf  # v7.2.0
         with:
           context: .
           target: production  # Build production stage only (excludes dev dependencies)
@@ -191,7 +191,7 @@ jobs:
     needs: [validate-version, build-and-push]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Extract changelog for version
         id: changelog
@@ -212,7 +212,7 @@ jobs:
           echo "$CHANGELOG" > changelog.txt
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           name: Release v${{ needs.validate-version.outputs.version }}
           body_path: changelog.txt

@@ -22,6 +22,15 @@
   },
   "packageRules": [
     {
+      "description": "Automerge patch updates for all dependencies (first, so later file rules override it)",
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "minimumReleaseAge": "1 day"
+    },
+    {
       "description": "Group production dependencies for careful review",
       "matchFiles": [
         "requirements/base.txt"
@@ -74,15 +83,6 @@
         "dependencies",
         "ci"
       ]
-    },
-    {
-      "description": "Automerge patch updates for all dependencies",
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "automerge": true,
-      "automergeType": "pr",
-      "minimumReleaseAge": "1 day"
     },
     {
       "description": "Pin digests for Docker images",
