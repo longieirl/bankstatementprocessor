@@ -221,6 +221,13 @@ class AppConfig:
             # Parse optional year filter (FILTER_YEAR): "2025" or "2024-2026"
             filter_year_range = cls._parse_filter_year(os.getenv("FILTER_YEAR"))
 
+            # Older docs advertised output encryption; it was never implemented
+            if os.getenv("ENCRYPT_OUTPUT"):
+                logger.warning(
+                    "ENCRYPT_OUTPUT is not supported; output files are written "
+                    "unencrypted. Use an encrypted volume for the output directory."
+                )
+
             return cls(
                 input_dir=input_dir,
                 output_dir=output_dir,

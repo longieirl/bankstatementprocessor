@@ -418,3 +418,20 @@ class TestActivityLogIntegration:
         log_file = logs_dir / "processing_activity.jsonl"
         content = log_file.read_text()
         assert "Date range deletion" in content
+
+
+class TestSecureDeleteSymlink:
+    """Secure delete must not overwrite the target of a symlink."""
+
+    def test_symlink_target_outside_output_is_not_overwritten(
+        self, tmp_path, temp_output_dir, retention_service
+    ):
+        target = tmp_path / "outside.csv"
+        target.write_text("keep me")
+        link = temp_output_dir / "link.csv"
+        link.symlink_to(target)
+
+        retention_service.cleanup_all_files()
+
+        assert not link.is_symlink()
+        assert target.read_text() == "keep me"

@@ -458,6 +458,24 @@ class TestRowMergerServiceIntegration:
         result = service.merge_continuation_lines(rows, columns)
         assert len(result) == 0
 
+    def test_orphaned_continuation_log_omits_row_values(self, service, columns, caplog):
+        """Test orphaned continuation warning logs row index and columns, not values."""
+        rows = [
+            {
+                "Date": "",
+                "Details": "Ref: 123456",
+                "Debit €": "",
+                "Credit €": "",
+                "Balance €": "",
+            }
+        ]
+        with caplog.at_level("WARNING"):
+            service.merge_continuation_lines(rows, columns)
+
+        assert "Ref: 123456" not in caplog.text
+        assert "Orphaned continuation line at row 0" in caplog.text
+        assert "Details" in caplog.text
+
     def test_orphaned_continuation_carries_forward_date(self, service, columns):
         """Test _handle_orphaned_continuation carries date from last transaction row."""
         rows = [

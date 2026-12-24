@@ -11,6 +11,10 @@ if TYPE_CHECKING:
     from pdfplumber.page import Page
     from pdfplumber.pdf import PDF
 
+# Resource limits for untrusted input PDFs; larger files are excluded.
+DEFAULT_MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024
+DEFAULT_MAX_PDF_PAGES = 500
+
 
 class PDFPlumberPageAdapter:
     """Adapter wrapping pdfplumber Page to implement IPDFPage protocol."""
@@ -156,6 +160,20 @@ class PDFPlumberDocumentAdapter:
 class PDFPlumberReaderAdapter:
     """Adapter implementing IPDFReader using pdfplumber."""
 
+    def __init__(
+        self,
+        max_file_size_bytes: int = DEFAULT_MAX_PDF_SIZE_BYTES,
+        max_pages: int = DEFAULT_MAX_PDF_PAGES,
+    ):
+        """Initialize with resource limits for untrusted PDFs.
+
+        Args:
+            max_file_size_bytes: Reject PDFs larger than this
+            max_pages: Reject PDFs with more pages than this
+        """
+        self.max_file_size_bytes = max_file_size_bytes
+        self.max_pages = max_pages
+
     def open(self, pdf_path: Path) -> PDFPlumberDocumentAdapter:
         """Open PDF document for reading.
 
@@ -167,10 +185,22 @@ class PDFPlumberReaderAdapter:
 
         Raises:
             FileNotFoundError: If PDF file doesn't exist
-            IOError: If PDF cannot be opened
+            IOError: If PDF cannot be opened or exceeds the size or page limit
         """
         try:
+            # Missing files fall through so pdfplumber reports them as before
+            file_size = pdf_path.stat().st_size if pdf_path.is_file() else 0
+            if file_size > self.max_file_size_bytes:
+                raise ValueError(
+                    f"file size {file_size} bytes exceeds size limit of {self.max_file_size_bytes} bytes"
+                )
             pdf_doc = pdfplumber.open(pdf_path)
+            page_count = len(pdf_doc.pages)
+            if page_count > self.max_pages:
+                pdf_doc.close()
+                raise ValueError(
+                    f"{page_count} pages exceeds page limit of {self.max_pages}"
+                )
             # pdfplumber.open returns pdfplumber.PDF but type system expects pdfplumber.pdf.PDF
             return PDFPlumberDocumentAdapter(pdf_doc)  # type: ignore[arg-type]
         except FileNotFoundError:

@@ -234,10 +234,10 @@ Create `PRIVACY_NOTICE.md` with:
    - No sensitive data stored in logs
    - Configurable via `LOGS_DIR`
 
-5. **Encryption at Rest** ✅
-   - Optional AES-256-GCM encryption
-   - Enabled via `ENCRYPT_OUTPUT=true`
-   - Automatic key generation and management
+5. **Encryption at Rest** ❌ Not implemented
+   - Output files are written unencrypted
+   - Use an encrypted volume for the output directory
+   - `ENCRYPT_OUTPUT` is not supported; setting it logs a warning
 
 ### 📋 Compliance Checklist
 

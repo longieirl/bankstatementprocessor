@@ -133,6 +133,18 @@ class TestIBANDetector:
 
         assert get_best_match(results) == aib_template
 
+    def test_iban_candidates_are_masked_in_debug_log(
+        self, mock_page, aib_template, caplog
+    ):
+        """Test IBAN candidates are logged masked, never in full."""
+        mock_page.extract_text.return_value = "IBAN: IE29AIBK93115212345678"
+
+        with caplog.at_level("DEBUG"):
+            IBANDetector().detect(Path("test.pdf"), mock_page, [aib_template])
+
+        assert "IE29AIBK93115212345678" not in caplog.text
+        assert "IE29**************5678" in caplog.text
+
     def test_detect_revolut_iban(self, mock_page, aib_template, revolut_template):
         """Test detecting Revolut by IBAN pattern with REVO bank code."""
         mock_page.extract_text.return_value = "Account: IE27REVO99036083303656"

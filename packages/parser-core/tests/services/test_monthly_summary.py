@@ -296,3 +296,11 @@ class TestMonthlySummaryNonFiniteAmounts:
         summary = self._generate("Infinity")
         assert summary["monthly_data"][0]["Debit"] == 10.0
         json.dumps(summary, allow_nan=False)
+
+    def test_huge_exponent_amount_ignored_and_json_valid(self):
+        import json
+
+        for debit in ["1E999999999", "1E400"]:
+            summary = self._generate(debit)
+            assert summary["monthly_data"][0]["Debit"] == 10.0
+            json.dumps(summary, allow_nan=False)

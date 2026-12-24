@@ -166,7 +166,8 @@ class MonthlySummaryService:
             cleaned = strip_currency_symbols(amount_str).strip()
             if cleaned:
                 value = Decimal(cleaned)
-                return value if value.is_finite() else None
+                # Reject non-finite and absurd magnitudes (> 10^15) that overflow sums
+                return value if value.is_finite() and value.adjusted() <= 15 else None
         except (ValueError, TypeError, ArithmeticError):
             return None
         return None
