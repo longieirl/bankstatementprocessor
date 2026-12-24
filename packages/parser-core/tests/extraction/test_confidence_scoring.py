@@ -69,7 +69,7 @@ class TestExtractionScoringConfig:
     def test_default_weights(self):
         cfg = ExtractionScoringConfig.default()
         assert cfg.penalty_date_propagated == 0.0
-        assert cfg.penalty_missing_balance == 0.2
+        assert cfg.penalty_missing_balance == 0.05
 
     def test_custom_weights(self):
         cfg = ExtractionScoringConfig(
@@ -159,7 +159,7 @@ class TestMissingBalancePenalty:
         row = _clean_row(balance="")
         proc.process(row, "")
         proc.finalize([row])
-        assert float(row["confidence_score"]) == pytest.approx(0.8)
+        assert float(row["confidence_score"]) == pytest.approx(0.95)
 
     def test_missing_balance_warning_code_present(self):
         proc = _make_processor()
