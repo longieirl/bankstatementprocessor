@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - 2026-12-23
+## [Unreleased]
+
+## [0.2.0] - 2026-12-24
 
 ### Breaking changes
 - Credit card output files are named `*_cc_<last4>.*` (previously the bare last-4 suffix)
@@ -23,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Failed and zero-page PDFs are recorded in `excluded_files.json`
 - `RECURRING_INTELLIGENCE` is honoured by processors built through `ProcessorFactory`
 - `set_duplicate_strategy()` updates the duplicate detector used by the service registry
+- Date and balance columns are resolved after template column aliasing, and `source_page` is populated on every row
+- `MISSING_BALANCE` is judged per date group (only flagged when no row of that day has a balance), and JSON `extraction_warnings` is written as a list instead of an encoded string
+- Missing-balance confidence penalty lowered from 0.1 to 0.05
+- Template loading order is deterministic
 
 ### Security
 - CSV/XLSX formula injection neutralised in output strategies
@@ -34,19 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Unused dependencies `pypdf`, `python-dotenv`, `tabulate` (and `types-tabulate`)
 
-## [0.1.10] - 2026-11-03
-
-### Added
--
-
 ### Changed
--
+- `bankstatements-cli` requires `bankstatements-core>=0.2.0`
+- New `make docker-validate` target: runs unit tests in a clean container, builds the image and processes `input/`
+- Thank-you workflow opens a signed PR instead of pushing to `main`
+- Compose files no longer pin `platform: linux/arm64`; images build for the host architecture
+- README and docs rewritten for clearer run instructions; `OUTPUT_FORMATS` default documented as `csv`
 
-### Fixed
--
-
-
-## [Unreleased]
+## [0.1.10] - 2026-11-03
 
 ### Security
 - **CVE-2026-97687, CVE-2026-97689** — `urllib3 2.7.0` (HTTPS proxy TLS interception + DoS via unbounded memory). Detected from the `python:3.12-slim` base image layer; no Debian/base-image fix available. The application never initiates HTTPS proxy connections or handles untrusted chunked streams, so both code paths are unreachable at runtime. Added to `.trivyignore`. Re-evaluate when `python:3.12-slim` ships urllib3 >=2.8.0 natively.
