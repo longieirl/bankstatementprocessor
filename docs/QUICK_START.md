@@ -5,7 +5,7 @@ Turn PDF bank and credit-card statements into CSV, JSON, and Excel. Pick one rou
 | Route | Needs | Best for |
 |---|---|---|
 | [Docker, no clone](#route-1-docker-no-clone) | Docker | Just processing statements |
-| [Python, from a clone](#route-2-python-from-a-clone) | Python 3.12+ | Running without Docker |
+| [Python, from a clone](#route-2-python-from-a-clone) | Python 3.11+ | Running without Docker |
 | [Docker, from source](#route-3-docker-from-source) | Docker, git | Trying local code changes |
 
 All routes read PDFs from `input/` and write results to `output/`.
@@ -20,7 +20,6 @@ mkdir -p input output && cp ~/Downloads/*.pdf input/
 docker run --rm --network none \
   -v "$PWD/input:/app/input:ro" \
   -v "$PWD/output:/app/output" \
-  -e EXIT_AFTER_PROCESSING=true \
   -e OUTPUT_FORMATS=csv,json,excel \
   ghcr.io/longieirl/bankstatements:latest
 
@@ -77,7 +76,7 @@ Files appear in `output/`:
 Everything is an environment variable. Common ones:
 
 ```bash
-OUTPUT_FORMATS=csv,json,excel   # default csv,json
+OUTPUT_FORMATS=csv,json,excel   # default csv (docker-compose.yml sets csv,json)
 PROJECT_ROOT=/data/bank-app     # input/, output/, logs/ live under here
 EXIT_AFTER_PROCESSING=false     # Docker: keep running and wait for more PDFs
 ```

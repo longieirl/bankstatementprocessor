@@ -11,15 +11,6 @@
 
 ---
 
-## Packages
-
-| Package | Published | Description |
-|---|---|---|
-| `packages/parser-core/` | PyPI: `bankstatements-core` | Shared parsing library — PDF extraction, services, templates |
-| `packages/parser-cli/` | Install from this repo | CLI (`bankstatements` command) — thin wrapper around `bankstatements-core` |
-
----
-
 ## Quick Start
 
 Turn a folder of PDF statements into CSV, JSON, and Excel in three steps. No clone and no Python setup needed, only [Docker](https://docs.docker.com/get-docker/).
@@ -28,11 +19,10 @@ Turn a folder of PDF statements into CSV, JSON, and Excel in three steps. No clo
 # 1. Put your PDF statements in a folder (bank and credit card statements both work)
 mkdir -p input output && cp ~/Downloads/*.pdf input/
 
-# 2. Run the processor (fully offline)
+# 2. Run the processor (--network none keeps it fully offline)
 docker run --rm --network none \
   -v "$PWD/input:/app/input:ro" \
   -v "$PWD/output:/app/output" \
-  -e EXIT_AFTER_PROCESSING=true \
   -e OUTPUT_FORMATS=csv,json,excel \
   ghcr.io/longieirl/bankstatements:latest
 
@@ -40,11 +30,28 @@ docker run --rm --network none \
 ls output/
 ```
 
-Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`; credit cards use `bank_statements_cc_<last4-of-card>.csv`). Alongside them, `ibans.json` and `cc.json` list each PDF with its masked IBAN or card number, and `excluded_files.json` lists PDFs that were skipped or could not be read. Your PDFs never leave your machine.
+The container processes every PDF in `input/` and exits. Without `OUTPUT_FORMATS` you get CSV only.
+
+On Linux, if `output/` is not writable, add `--user "$(id -u):$(id -g)"` to the `docker run` line (the image runs as uid 1000 by default).
+
+Results land in `output/` (for example `bank_statements_<last4-of-IBAN>.csv`, plus `.json` and `.xlsx`; credit cards use `bank_statements_cc_<last4-of-card>.csv`). Alongside them, `ibans.json` and `cc.json` list each PDF with its masked IBAN or card number, and `excluded_files.json` lists PDFs that were skipped or could not be read. JSON rows also carry diagnostic fields, explained in [docs/OUTPUT_FORMATS_USAGE.md](docs/OUTPUT_FORMATS_USAGE.md#diagnostic-fields). Your PDFs never leave your machine.
 
 Upgrading from 0.1.x? Output names and JSON fields changed in 0.2.0. See [CHANGELOG.md](CHANGELOG.md).
 
-**Prefer Python over Docker?** See [docs/QUICK_START.md](docs/QUICK_START.md) for the pip route, building from source, and troubleshooting. All settings are environment variables, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+**Options:** set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years. All settings are environment variables, listed in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+**Image tags** ([`ghcr.io/longieirl/bankstatements`](https://github.com/longieirl/bankstatementprocessor/pkgs/container/bankstatements)):
+
+| Tag | Description |
+|---|---|
+| `latest` | Most recent release |
+| `0.2.0` | Exact version |
+| `0.2` | Latest patch of minor |
+| `0` | Latest minor of major |
+
+**Exit codes:** `0` success (including partial success), `1` configuration error, `2` file not found, `3` permission denied, `4` unexpected error, `5` every PDF failed to process, `130` interrupted.
+
+**Prefer Python over Docker?** See [docs/QUICK_START.md](docs/QUICK_START.md) for the pip route and troubleshooting.
 
 ---
 
@@ -75,6 +82,15 @@ Custom templates can be added — see [docs/CUSTOM_TEMPLATES.md](docs/CUSTOM_TEM
 
 ---
 
+## Packages
+
+| Package | Published | Description |
+|---|---|---|
+| `packages/parser-core/` | PyPI: `bankstatements-core` | Shared parsing library — PDF extraction, services, templates |
+| `packages/parser-cli/` | Install from this repo | CLI (`bankstatements` command) — thin wrapper around `bankstatements-core` |
+
+---
+
 ## Repository Structure
 
 ```
@@ -92,38 +108,6 @@ bankstatementprocessor/
 ```
 
 Maintainer tooling (`scripts/`, `.github/`, `requirements/`, `stubs/`) and AI-agent files (`AGENTS.md`, `CLAUDE.md`, `skills/`) are not needed to run the tool.
-
----
-
-## Docker
-
-### Build from source (development)
-
-A `Dockerfile` and `docker-compose.yml` build both `bankstatements-core` and `bankstatements-cli` from source.
-
-```bash
-git clone https://github.com/longieirl/bankstatementprocessor.git
-cd bankstatementprocessor
-
-docker-compose up --build
-```
-
-Place PDFs in `./input/` before running. Results are written to `./output/`.
-
-### Published image
-
-**Registry:** [`ghcr.io/longieirl/bankstatements`](https://github.com/longieirl/bankstatementprocessor/pkgs/container/bankstatements). The run command is in [Quick Start](#quick-start). Both bank and credit-card statements are processed; no license is needed.
-
-| Tag | Description |
-|---|---|
-| `latest` | Most recent release |
-| `0.2.0` | Exact version |
-| `0.2` | Latest patch of minor |
-| `0` | Latest minor of major |
-
-Mount PDFs at `/app/input` (read-only) and an output folder at `/app/output`. Drop `--network none` if you don't need offline isolation. Set `-e FILTER_YEAR=2025` (or a range like `2024-2026`) to restrict output to specific years. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for all options.
-
-**Exit codes:** `0` success (including partial success), `1` configuration error, `2` file not found, `3` permission denied, `4` unexpected error, `5` every PDF failed to process, `130` interrupted.
 
 ---
 
@@ -154,6 +138,21 @@ isort packages/parser-core/src packages/parser-core/tests
 ruff check packages/parser-core/src packages/parser-core/tests
 mypy packages/parser-core/src
 ```
+
+**Build and run from source with Docker:**
+
+```bash
+git clone https://github.com/longieirl/bankstatementprocessor.git
+cd bankstatementprocessor
+mkdir -p input && cp ~/Downloads/*.pdf input/
+
+docker-compose up --build                                 # CSV and JSON
+OUTPUT_FORMATS=csv,json,excel docker-compose up --build   # add Excel
+```
+
+Results are written to `./output/`.
+
+**Validate a change end to end:** `make docker-validate` runs the unit tests in a clean container, builds the image, and processes `input/` with it.
 
 **Coverage requirement:** 91% minimum on `bankstatements-core`.
 

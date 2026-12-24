@@ -74,7 +74,7 @@ bankstatements
 - `json` - JSON format
 - `excel` - Excel (.xlsx) format
 
-**Default:** `csv,json`
+**Default:** `csv` (`docker-compose.yml` sets `csv,json`)
 
 **Examples:**
 ```bash
@@ -111,27 +111,33 @@ TOTALS_COLUMNS=debit,credit,balance
 TOTALS_COLUMNS=
 ```
 
+### Diagnostic Fields
+
+JSON output also carries diagnostic fields on each row: `source_page`, `confidence_score` (1.0 means no extraction issues) and `extraction_warnings` (for example `MISSING_BALANCE` when no row of that day had a balance). They help when tuning a template and can be ignored otherwise. CSV and Excel omit them.
+
 ### Auxiliary JSON Files
 
 The following JSON files are **always generated** regardless of OUTPUT_FORMATS:
-- `duplicates.json` - Duplicate transactions detected across files
-- `monthly_summary.json` - Monthly aggregation of transactions (when transactions exist)
+- `duplicates_<last4>.json` - Duplicate transactions detected across files
+- `monthly_summary_<last4>.json` - Monthly aggregation of transactions (when transactions exist)
 
 These files are not controlled by OUTPUT_FORMATS since they serve different purposes than the main transaction output.
 
 ## Output Files
 
-### With Default Configuration
+### With Docker Compose Defaults
 
 ```bash
 OUTPUT_FORMATS=csv,json
 ```
 
 Generates:
-- `output/bank_statements.csv` - Transaction data
-- `output/bank_statements.json` - Transaction data
-- `output/duplicates.json` - Duplicate transactions (always JSON)
-- `output/monthly_summary.json` - Monthly totals (always JSON)
+- `output/bank_statements_<last4>.csv` - Transaction data
+- `output/bank_statements_<last4>.json` - Transaction data
+- `output/duplicates_<last4>.json` - Duplicate transactions (always JSON)
+- `output/monthly_summary_<last4>.json` - Monthly totals (always JSON)
+
+`<last4>` is the last four digits of the IBAN; credit cards use `cc_<last4>`. One set of files is written per account, plus `ibans.json`, `cc.json` and `excluded_files.json`.
 
 ### With All Formats
 
@@ -140,11 +146,11 @@ OUTPUT_FORMATS=csv,json,excel
 ```
 
 Generates:
-- `output/bank_statements.csv` - Transaction data in CSV
-- `output/bank_statements.json` - Transaction data in JSON
-- `output/bank_statements.xlsx` - Transaction data in Excel
-- `output/duplicates.json` - Duplicate transactions (always JSON)
-- `output/monthly_summary.json` - Monthly totals (always JSON)
+- `output/bank_statements_<last4>.csv` - Transaction data in CSV
+- `output/bank_statements_<last4>.json` - Transaction data in JSON
+- `output/bank_statements_<last4>.xlsx` - Transaction data in Excel
+- `output/duplicates_<last4>.json` - Duplicate transactions (always JSON)
+- `output/monthly_summary_<last4>.json` - Monthly totals (always JSON)
 
 ## Format-Specific Features
 

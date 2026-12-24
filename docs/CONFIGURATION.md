@@ -10,7 +10,7 @@ These are exposed in `docker-compose.yml` and cover most use cases.
 
 | Variable | Default | Description |
 |---|---|---|
-| `OUTPUT_FORMATS` | `csv,json` | Comma-separated output formats: `csv`, `json`, `excel` |
+| `OUTPUT_FORMATS` | `csv` | Comma-separated output formats: `csv`, `json`, `excel`. `docker-compose.yml` sets `csv,json` |
 | `LOG_LEVEL` | `INFO` | Logging verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `EXIT_AFTER_PROCESSING` | `true` | Exit container after processing. Set `false` for interactive use. |
 | `RECURSIVE_SCAN` | `true` | Scan subdirectories of `./input` recursively |
