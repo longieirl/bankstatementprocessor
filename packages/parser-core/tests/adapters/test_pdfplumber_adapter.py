@@ -288,6 +288,36 @@ class TestPDFPlumberReaderAdapter:
         finally:
             pdf_path.unlink()
 
+    def test_default_limits(self):
+        adapter = PDFPlumberReaderAdapter()
+        assert adapter.max_file_size_bytes == 50 * 1024 * 1024
+        assert adapter.max_pages == 500
+
+    @patch("bankstatements_core.adapters.pdfplumber_adapter.pdfplumber")
+    def test_open_rejects_file_over_size_limit(self, mock_pdfplumber, tmp_path):
+        pdf_path = tmp_path / "big.pdf"
+        pdf_path.write_bytes(b"x" * 11)
+
+        adapter = PDFPlumberReaderAdapter(max_file_size_bytes=10)
+
+        with pytest.raises(OSError, match="size limit"):
+            adapter.open(pdf_path)
+        mock_pdfplumber.open.assert_not_called()
+
+    @patch("bankstatements_core.adapters.pdfplumber_adapter.pdfplumber")
+    def test_open_rejects_pdf_over_page_limit(self, mock_pdfplumber, tmp_path):
+        pdf_path = tmp_path / "long.pdf"
+        pdf_path.write_bytes(b"x")
+        mock_pdf = Mock()
+        mock_pdf.pages = [Mock(), Mock(), Mock()]
+        mock_pdfplumber.open.return_value = mock_pdf
+
+        adapter = PDFPlumberReaderAdapter(max_pages=2)
+
+        with pytest.raises(OSError, match="page limit"):
+            adapter.open(pdf_path)
+        mock_pdf.close.assert_called_once()
+
 
 class TestProtocolCompliance:
     """Tests demonstrating protocol compliance."""

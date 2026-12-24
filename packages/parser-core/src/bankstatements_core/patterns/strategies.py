@@ -29,20 +29,31 @@ logger = logging.getLogger(__name__)
 _FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
 # Plain numbers such as "-12.50", "+5", "-1,234.56": never formulas, left as is.
 _NUMERIC_TEXT = re.compile(r"^[+-]?(\d[\d,]*(\.\d+)?|\.\d+)$")
+# Whitespace and control characters that spreadsheets skip before a formula.
+_LEADING_IGNORED = "".join(chr(c) for c in range(33)) + "\x7f"
+
+
+def _is_formula(text: str) -> bool:
+    """Return True when a spreadsheet would evaluate text as a formula."""
+    if text.startswith(_FORMULA_TRIGGERS):
+        return not _NUMERIC_TEXT.match(text)
+    stripped = text.lstrip(_LEADING_IGNORED)
+    return stripped.startswith(_FORMULA_TRIGGERS) and not _NUMERIC_TEXT.match(stripped)
 
 
 def _neutralise_formula(value: Any) -> Any:
     """Prefix text that a spreadsheet would evaluate as a formula with a quote.
 
+    Leading whitespace and control characters are skipped before the check, and
+    each ";"-separated segment is checked, since some locales split on ";".
     Non-string values and number-like strings (e.g. "-12.50") are returned unchanged.
     """
-    if (
-        isinstance(value, str)
-        and value.startswith(_FORMULA_TRIGGERS)
-        and not _NUMERIC_TEXT.match(value)
-    ):
-        return "'" + value
-    return value
+    if not isinstance(value, str):
+        return value
+    segments = value.split(";")
+    if not any(_is_formula(segment) for segment in segments):
+        return value
+    return ";".join("'" + s if _is_formula(s) else s for s in segments)
 
 
 class DuplicateDetectionStrategy(ABC):

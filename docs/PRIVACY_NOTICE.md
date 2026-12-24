@@ -174,13 +174,8 @@ The application implements the following security measures:
 3. **Transparency**: Open-source code, auditable by anyone
 4. **Activity Logging**: Audit trail of processing operations (optional)
 
-### Encryption at Rest (Optional)
-Enable encryption with:
-```bash
-ENCRYPT_OUTPUT=true
-```
-
-This encrypts all output files with AES-256-GCM.
+### Encryption at Rest
+The application does not encrypt output files. Output is written as plain CSV, JSON, and Excel files. If you need encryption at rest, store the output directory on an encrypted volume (for example FileVault, BitLocker, or LUKS).
 
 ### Limitations
 - **Physical Security**: You are responsible for securing your device
@@ -274,7 +269,7 @@ Use this checklist to ensure GDPR compliance:
 - [ ] **Lawful Basis**: Identify your legal basis for processing (Section 4)
 - [ ] **Data Minimization**: Only process necessary bank statements
 - [ ] **Retention Policy**: Configure `DATA_RETENTION_DAYS` or plan manual deletion
-- [ ] **Security**: Enable encryption if processing sensitive data (`ENCRYPT_OUTPUT=true`)
+- [ ] **Security**: Store output on an encrypted volume if processing sensitive data
 - [ ] **Activity Log**: Enable if you need audit trail (`LOGS_DIR=logs`)
 - [ ] **Data Subject Rights**: Know how to exercise rights (Section 7)
 - [ ] **Deletion Procedure**: Test deletion commands before production use

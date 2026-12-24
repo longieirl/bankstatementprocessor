@@ -366,6 +366,31 @@ class TestCSVFormulaInjection(unittest.TestCase):
         )
         self.assertEqual(rows[0]["Debit"], "'=1+1")
 
+    def test_formula_after_leading_whitespace_is_neutralised(self):
+        for payload in [" =1+1", "  @SUM(1)", "\n=1+1", "\x00=1+1"]:
+            rows = self._write_read(
+                [{"Date": "01/01/2024", "Details": payload, "Debit": ""}]
+            )
+            self.assertEqual(rows[0]["Details"], "'" + payload)
+
+    def test_formula_after_semicolon_is_neutralised(self):
+        rows = self._write_read(
+            [
+                {
+                    "Date": "01/01/2024",
+                    "Details": 'Shop;=HYPERLINK("http://evil.example")',
+                    "Debit": "",
+                }
+            ]
+        )
+        self.assertEqual(rows[0]["Details"], 'Shop;\'=HYPERLINK("http://evil.example")')
+
+    def test_numeric_segment_after_semicolon_unchanged(self):
+        rows = self._write_read(
+            [{"Date": "01/01/2024", "Details": "REF 12;-5.00", "Debit": ""}]
+        )
+        self.assertEqual(rows[0]["Details"], "REF 12;-5.00")
+
 
 @pytest.mark.skipif(not OPENPYXL_AVAILABLE, reason="openpyxl not installed")
 class TestExcelFormulaInjection(unittest.TestCase):

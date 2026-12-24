@@ -11,7 +11,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any, cast
 
 from bankstatements_core.domain import Transaction, dicts_to_transactions
@@ -656,13 +656,18 @@ class ExpenseAnalysisService:
         try:
             if tx.is_debit() and tx.debit:
                 amount = abs(Decimal(self._clean_amount_string(tx.debit)))
-                return amount if amount.is_finite() else None
+                return amount if self._is_sane_amount(amount) else None
             if tx.is_credit() and tx.credit:
                 amount = abs(Decimal(self._clean_amount_string(tx.credit)))
-                return amount if amount.is_finite() else None
-        except (InvalidOperation, ValueError, AttributeError):
+                return amount if self._is_sane_amount(amount) else None
+        except (ArithmeticError, ValueError, AttributeError):
             return None
         return None
+
+    @staticmethod
+    def _is_sane_amount(amount: Decimal) -> bool:
+        """Reject non-finite and absurd magnitudes (> 10^15) that overflow sums."""
+        return amount.is_finite() and amount.adjusted() <= 15
 
     def _clean_amount_string(self, amount: str) -> str:
         """

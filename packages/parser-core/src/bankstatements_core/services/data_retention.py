@@ -237,6 +237,11 @@ class DataRetentionService:
         Raises:
             Exception: If deletion fails
         """
+        # Remove a symlink itself; never overwrite the file it points to
+        if file_path.is_symlink():
+            file_path.unlink()
+            return
+
         # Get file size
         file_size = file_path.stat().st_size
 

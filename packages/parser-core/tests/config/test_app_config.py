@@ -81,6 +81,26 @@ class TestAppConfigFromEnv:
         assert cfg.input_dir == tmp_path / "input"
         assert cfg.output_dir == tmp_path / "output"
 
+    def test_from_env_warns_encrypt_output_unsupported(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        monkeypatch.setenv("INPUT_DIR", str(tmp_path / "input"))
+        monkeypatch.setenv("OUTPUT_DIR", str(tmp_path / "output"))
+        monkeypatch.setenv("ENCRYPT_OUTPUT", "true")
+        with caplog.at_level("WARNING"):
+            AppConfig.from_env()
+        assert "ENCRYPT_OUTPUT is not supported" in caplog.text
+
+    def test_from_env_no_encrypt_warning_when_unset(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        monkeypatch.setenv("INPUT_DIR", str(tmp_path / "input"))
+        monkeypatch.setenv("OUTPUT_DIR", str(tmp_path / "output"))
+        monkeypatch.delenv("ENCRYPT_OUTPUT", raising=False)
+        with caplog.at_level("WARNING"):
+            AppConfig.from_env()
+        assert "ENCRYPT_OUTPUT" not in caplog.text
+
     def test_from_env_invalid_table_top_y_raises(self, monkeypatch, tmp_path):
         monkeypatch.setenv("INPUT_DIR", str(tmp_path))
         monkeypatch.setenv("OUTPUT_DIR", str(tmp_path))

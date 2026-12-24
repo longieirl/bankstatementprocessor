@@ -14,6 +14,11 @@ from bankstatements_core.templates.template_model import BankTemplate
 logger = logging.getLogger(__name__)
 
 
+def _mask_iban(iban: str) -> str:
+    """Mask all but the first and last 4 characters of an IBAN for logging."""
+    return iban if len(iban) <= 8 else f"{iban[:4]}{'*' * (len(iban) - 8)}{iban[-4:]}"
+
+
 class IBANDetector(BaseDetector):
     """Detects template by matching IBAN pattern in PDF content."""
 
@@ -65,7 +70,10 @@ class IBANDetector(BaseDetector):
         found_ibans = [match.group(0) for match in matches]
 
         if found_ibans:
-            logger.debug("Found IBAN candidates in header area: %s", found_ibans)
+            logger.debug(
+                "Found IBAN candidates in header area: %s",
+                [_mask_iban(iban) for iban in found_ibans],
+            )
 
         # Check each template's IBAN patterns
         for template in templates:

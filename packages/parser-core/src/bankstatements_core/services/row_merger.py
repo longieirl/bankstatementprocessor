@@ -100,7 +100,12 @@ class RowMergerService:
                     self._last_transaction_row = current_row.copy()
                     merged_rows.append(current_row)
                 else:
-                    logger.warning("Orphaned continuation line: %s", current_row)
+                    # Log position and populated columns only; row values are PII
+                    logger.warning(
+                        "Orphaned continuation line at row %d (columns: %s)",
+                        i,
+                        [col for col, val in current_row.items() if val],
+                    )
                 i += 1
 
             else:

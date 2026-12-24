@@ -1283,7 +1283,9 @@ class TestNonFiniteAmounts:
                 "Credit €": "",
                 "Filename": "f.pdf",
             }
-            for i, value in enumerate(["NaN", "Infinity", "5.00"], start=1)
+            for i, value in enumerate(
+                ["NaN", "Infinity", "1E999999999", "1E400", "5.00"], start=1
+            )
         ]
 
         result = ExpenseAnalysisService().analyze(rows)
