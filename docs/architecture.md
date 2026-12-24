@@ -134,7 +134,7 @@ This keeps `parser-cli` a thin wrapper that depends only on the public `bankstat
 
 | Package | Source | Tag convention |
 |---|---|---|
-| `bankstatements-core` | `packages/parser-core/pyproject.toml` | `core-v0.1.0` |
+| `bankstatements-core` | `packages/parser-core/pyproject.toml` | `v0.1.0` (core + Docker) or `core-v0.1.0` (core only) |
 | `bankstatements-cli` | `packages/parser-cli/pyproject.toml` | `cli-v0.1.0` |
 
 Core and CLI versions are independent. A core release does not require a CLI release and vice versa.
